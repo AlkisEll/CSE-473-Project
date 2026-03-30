@@ -221,11 +221,11 @@ Example:
 ## Future Work
 Future improvements focus on incorporating additional external signals that influence cryptocurrency markets:
 
-*Gold and Oil Prices
+* Gold and Oil Prices
 These assets reflect global economic conditions. Gold is typically associated with market uncertainty, while oil prices are linked to global economic activity.
-*US Dollar Index (DXY)
+* US Dollar Index (DXY)
 Since cryptocurrencies are priced in USD, changes in dollar strength can directly affect crypto valuations. Including DXY could improve model sensitivity to macroeconomic shifts.
-*News and Market Sentiment
+* News and Market Sentiment
 Financial news and public sentiment can significantly influence price movements. Incorporating sentiment analysis could allow the model to capture sudden market reactions.
 
 ---
