@@ -419,6 +419,38 @@ function updatePanelVisibility(mode) {
 }
 
 /* =============================================================================
+   HERO LIVE PRICE TICKER — Binance public API, no key required
+   ============================================================================= */
+function fetchHeroLivePrices() {
+  fetch('https://api.binance.com/api/v3/ticker/24hr?symbols=[%22BTCUSDT%22,%22ETHUSDT%22]', { cache: 'no-store' })
+    .then(function (res) { return res.ok ? res.json() : null; })
+    .then(function (data) {
+      if (!Array.isArray(data)) return;
+      data.forEach(function (ticker) {
+        var price = parseFloat(ticker.lastPrice);
+        var pct   = parseFloat(ticker.priceChangePercent);
+        if (ticker.symbol === 'BTCUSDT') {
+          var priceEl  = document.getElementById('heroBtcPrice');
+          var changeEl = document.getElementById('heroBtcChange');
+          if (priceEl)  priceEl.textContent = formatUSD(price);
+          if (changeEl) {
+            var dir  = pct >= 0 ? 'up' : 'down';
+            var sign = pct >= 0 ? '+' : '';
+            changeEl.className = 'pred-change' + (pct < 0 ? ' down' : '');
+            changeEl.innerHTML = '<i class="fa-solid fa-arrow-trend-' + dir + '"></i> '
+              + sign + pct.toFixed(2) + '% (24h)';
+          }
+        }
+        if (ticker.symbol === 'ETHUSDT') {
+          var ethEl = document.getElementById('heroEthPrice');
+          if (ethEl) ethEl.textContent = formatUSD(price);
+        }
+      });
+    })
+    .catch(function () {});
+}
+
+/* =============================================================================
    SHARED UI — theme toggle, navbar, hamburger, scroll-reveal
    ============================================================================= */
 ready(function () {
@@ -540,6 +572,12 @@ ready(function () {
       }
     });
   });
+
+  /* -- Hero live price ticker (index.php only) ------------------------------ */
+  if (document.getElementById('heroBtcPrice')) {
+    fetchHeroLivePrices();
+    setInterval(fetchHeroLivePrices, 4000);
+  }
 
   /* -- predict.php: initial panel visibility -------------------------------- */
   updatePanelVisibility('both');

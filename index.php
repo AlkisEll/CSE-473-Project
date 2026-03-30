@@ -99,11 +99,11 @@ $prediction = [
             </div>
 
             <div class="prediction-display">
-              <div class="pred-label">BTC Predicted Close</div>
-              <div class="pred-value">$84,230.50</div>
-              <div class="pred-change">
-                <i class="fa-solid fa-arrow-trend-up"></i>
-                +2.34% vs today
+              <div class="pred-label">BTC Live Price</div>
+              <div class="pred-value" id="heroBtcPrice">—</div>
+              <div class="pred-change" id="heroBtcChange">
+                <i class="fa-solid fa-spinner fa-spin"></i>
+                Loading…
               </div>
             </div>
 
@@ -111,8 +111,8 @@ $prediction = [
 
             <div class="dash-metrics">
               <div class="dash-metric">
-                <div class="dash-metric-label">ETH Predicted</div>
-                <div class="dash-metric-value green">$3,412.80</div>
+                <div class="dash-metric-label">ETH Live Price</div>
+                <div class="dash-metric-value green" id="heroEthPrice">—</div>
               </div>
               <div class="dash-metric">
                 <div class="dash-metric-label">BTC R&sup2;</div>
