@@ -1,32 +1,57 @@
 # CryptoPredictX
 
-AI-based prediction of Bitcoin (BTC) and Ethereum (ETH) next-day closing prices using LSTM neural networks.
+### Next-Day Cryptocurrency Price Prediction System
+
+CryptoPredictX is a full-stack data science web application that predicts the next-day closing price of Bitcoin (BTC) and Ethereum (ETH) using a combination of machine learning models and external market data.
 
 ---
 
 ## Overview
 
-CryptoPredictX is a web-based machine learning application that predicts cryptocurrency prices using historical time-series data. The system integrates a PHP frontend, a Python backend, and a MySQL database.
+The system implements a complete data science pipeline, including:
 
-The predictive models are based on Long Short-Term Memory (LSTM) networks, which are designed to capture temporal dependencies in sequential financial data.
+* Data collection from external APIs
+* Data storage in MySQL
+* Data preprocessing and feature engineering
+* Machine learning modeling
+* API integration between PHP and Python
+* Visualization through a web interface
 
 ---
 
-## Features
+## Key Features
 
-* Next-day BTC and ETH price prediction
-* LSTM-based deep learning models
-* 13 engineered time-series features
-* 30-day lookback window
-* Multiple prediction modes
-* PHP–Python integration via API
-* Model persistence using trained `.keras` and `.pkl` files
+* Prediction of next-day BTC and ETH closing prices
+* Ensemble model combining LSTM and XGBoost
+* Integration of gold price data as a macroeconomic feature
+* Integration of ForexFactory economic calendar (USD events)
+* Display of model evaluation metrics (RMSE, R², confidence)
+* Interactive web interface with filters and timezone support
+* Automated data update scripts
+
+---
+
+## System Architecture
+
+```text
+User (Browser)
+      ↓
+PHP Frontend (index.php / predict.php)
+      ↓
+API Layer (api/predict_api.php)
+      ↓
+Python Model (predict_model.py)
+      ↓
+MySQL Database (cryptopredict)
+      ↓
+JSON Response → UI Visualization
+```
 
 ---
 
 ## Project Structure
 
-```
+```text
 CryptoPredictX/
 │
 ├── api/
@@ -35,107 +60,75 @@ CryptoPredictX/
 ├── includes/
 │   └── navbar.php
 │
-├── model/
-│   ├── btc_lstm.keras
-│   ├── eth_lstm.keras
-│   ├── eth_from_btc_lstm.keras
-│   ├── btc_model.pkl
-│   ├── eth_model.pkl
-│   ├── btc_only_model.pkl
-│   ├── eth_only_model.pkl
-│   ├── btc_predicting_eth_model.pkl
-│   ├── rf_model.pkl
-│   └── readme.txt
-│
-├── output/
-│   ├── prediction.json
-│   └── predict.log
-│
 ├── python/
 │   ├── predict_model.py
 │   ├── update_market_data.py
+│   ├── update_forexfactory_data.py
 │   └── requirements.txt
 │
-├── index.php
+├── logs/
+├── model/
+│
+├── calendar_news.php
 ├── predict.php
+├── index.php
 ├── project_work.php
+│
+├── style.css
 ├── script.js
-└── style.css
+│
+├── run_update.bat
+├── run_forexfactory_update.bat
+│
+├── cryptopredict.sql
+├── database_erd.puml
+│
+└── README.md
 ```
 
 ---
 
-## Database
+## Database Design
 
-The system uses two tables:
+The system uses the following tables:
 
 * `bitcoin_prices`
 * `ethereum_prices`
+* `gold_prices`
+* `forexfactory_events`
 
-Each table stores daily historical data with the following structure:
-
-* id (primary key)
-* date
-* close_price
+Tables are logically connected through date fields rather than foreign keys.
 
 ---
 
-## Feature Engineering
+## Setup Instructions
 
-The model uses 13 features derived from raw price data:
+### 1. Clone the repository
 
-* Price: btc_close, eth_close
-* Returns: btc_return, eth_return
-* Volatility: btc_vol7d, eth_vol7d
-* Moving averages: btc_ma7, btc_ma14, btc_ma30, eth_ma7, eth_ma14, eth_ma30
-* Cross-asset: btc_eth_ratio
-
-These features capture trend, momentum, volatility, and inter-asset relationships.
+```bash
+git clone https://github.com/your-username/CryptoPredictX.git
+cd CryptoPredictX
+```
 
 ---
 
-## Machine Learning Model
+### 2. Create the database
 
-### Input
+In phpMyAdmin:
 
-* 30-day sequence (lookback window)
-* 13 features per timestep
+```sql
+CREATE DATABASE cryptopredict;
+```
 
-### Architecture
+Import the file:
 
-* LSTM layer (64 units)
-* Dropout
-* LSTM layer (32 units)
-* Dropout
-* Dense layer (1 output)
-
-### Output
-
-* Predicted next-day closing price
+```
+cryptopredict.sql
+```
 
 ---
 
-## Prediction Modes
-
-* `btc` — Predict Bitcoin only
-* `eth` — Predict Ethereum only
-* `both` — Predict both assets
-* `eth_from_btc` — Predict Ethereum using Bitcoin-derived features
-
----
-
-## Installation
-
-### Requirements
-
-* PHP 7.4 or higher
-* Python 3.9
-* MySQL
-* XAMPP or equivalent
-
----
-
-### Install Python Dependencies
+### 3. Install Python dependencies
 
 ```bash
 pip install -r python/requirements.txt
@@ -143,93 +136,109 @@ pip install -r python/requirements.txt
 
 ---
 
-### Database Setup
+### 4. Update data
 
-```sql
-CREATE DATABASE cryptopredict;
-```
+Run the update scripts:
 
-Import historical data into:
-
-* bitcoin_prices
-* ethereum_prices
-
----
-
-### Configure Python
-
-Edit:
-
-```
-python/predict_model.py
-```
-
-```python
-DB_HOST = 'localhost'
-DB_USER = 'root'
-DB_PASSWORD = ''
-DB_NAME = 'cryptopredict'
+```bash
+run_update.bat
+run_forexfactory_update.bat
 ```
 
 ---
 
-### Run the Application
+### 5. Run the application
 
-1. Start Apache and MySQL
-2. Place the project in the server root (e.g. htdocs/)
-3. Open:
+Open in browser:
 
 ```
-http://localhost/CryptoPredictX/
-```
-
-4. Navigate to the prediction page and run the model
-
----
-
-## API
-
-Endpoint:
-
-```
-/api/predict_api.php
-```
-
-Example:
-
-```
-?mode=both
+http://localhost/CryptoPredictX/predict.php
 ```
 
 ---
 
-## Evaluation Metrics
+## Machine Learning Model
 
-* RMSE (Root Mean Squared Error)
-* R² Score
+The system uses an ensemble approach:
+
+### LSTM
+
+* Captures time-series dependencies
+* Uses a rolling window of historical data
+
+### XGBoost
+
+* Captures nonlinear relationships between features
+* Works on engineered features
+
+### Ensemble
+
+* Combines both models
+* Improves prediction stability and accuracy
 
 ---
 
-## Limitations
+## Features Used
 
-* Uses only historical price data
-* Does not include external market factors
-* Performance depends on market conditions
+* BTC and ETH prices
+* Gold prices
+* Moving averages (7, 14, 30 days)
+* Volatility (rolling window)
+* Daily returns
+* USD economic events
 
 ---
 
-## Future Work
-Future improvements focus on incorporating additional external signals that influence cryptocurrency markets:
+## Economic Calendar
 
-* Gold and Oil Prices
-These assets reflect global economic conditions. Gold is typically associated with market uncertainty, while oil prices are linked to global economic activity.
-* US Dollar Index (DXY)
-Since cryptocurrencies are priced in USD, changes in dollar strength can directly affect crypto valuations. Including DXY could improve model sensitivity to macroeconomic shifts.
-* News and Market Sentiment
-Financial news and public sentiment can significantly influence price movements. Incorporating sentiment analysis could allow the model to capture sudden market reactions.
+* Data is sourced from ForexFactory XML
+* Stored in `forexfactory_events`
+* Supports filtering, search, and timezone conversion
+
+---
+
+## Challenges
+
+* Limited availability of free historical data for DXY and oil
+* API restrictions and data access limitations
+* Ensuring consistent time-series data (removing incomplete candles)
+* Integration between PHP and Python
+* Avoiding noisy or unreliable features
+
+---
+
+## Results
+
+The system evolved from a basic LSTM model to a more advanced ensemble model incorporating:
+
+* Multiple assets (BTC, ETH, gold)
+* External macroeconomic signals
+* Structured event-based features
+
+This resulted in more stable and context-aware predictions.
+
+---
+
+## Future Improvements
+
+* Sentiment analysis on news data
+* Integration of additional macroeconomic indicators
+* Real-time data streaming
+* Further model tuning and optimization
+
+---
+
+## Technologies Used
+
+* PHP (frontend and API layer)
+* Python (machine learning and data processing)
+* MySQL (database)
+* TensorFlow / Keras (LSTM)
+* XGBoost
+* JavaScript (frontend interaction)
 
 ---
 
 ## License
 
-This project is developed for academic purposes.
+This project was developed for academic purposes.
