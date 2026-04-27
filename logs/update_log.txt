@@ -1,0 +1,461 @@
+[22/04/2026 16:35:12.54] Running update... 
+
+============================================================
+  CryptoPredictX — Market Data Updater
+  Fetching daily close prices from Binance
+============================================================
+
+  [INFO] Updating BTC...
+
+============================================================
+Traceback (most recent call last):
+  File "C:\xampp\htdocs\CryptoPredictX\python\update_market_data.py", line 458, in <module>
+    main()
+    ~~~~^^
+  File "C:\xampp\htdocs\CryptoPredictX\python\update_market_data.py", line 420, in main
+    update_coin("BTCUSDT", "bitcoin_prices")
+    ~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\xampp\htdocs\CryptoPredictX\python\update_market_data.py", line 372, in update_coin
+    print(f"  Updating {symbol} \u2192 table `{table_name}`")
+    ~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\alkis\AppData\Local\Programs\Python\Python313\Lib\encodings\cp1252.py", line 19, in encode
+    return codecs.charmap_encode(input,self.errors,encoding_table)[0]
+           ~~~~~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+UnicodeEncodeError: 'charmap' codec can't encode character '\u2192' in position 19: character maps to <undefined>
+[22/04/2026 16:35:13.60] Done. 
+[22/04/2026 16:35:20.14] Running update... 
+
+============================================================
+  CryptoPredictX — Market Data Updater
+  Fetching daily close prices from Binance
+============================================================
+
+  [INFO] Updating BTC...
+
+============================================================
+Traceback (most recent call last):
+  File "C:\xampp\htdocs\CryptoPredictX\python\update_market_data.py", line 458, in <module>
+    main()
+    ~~~~^^
+  File "C:\xampp\htdocs\CryptoPredictX\python\update_market_data.py", line 420, in main
+    update_coin("BTCUSDT", "bitcoin_prices")
+    ~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\xampp\htdocs\CryptoPredictX\python\update_market_data.py", line 372, in update_coin
+    print(f"  Updating {symbol} \u2192 table `{table_name}`")
+    ~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\alkis\AppData\Local\Programs\Python\Python313\Lib\encodings\cp1252.py", line 19, in encode
+    return codecs.charmap_encode(input,self.errors,encoding_table)[0]
+           ~~~~~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+UnicodeEncodeError: 'charmap' codec can't encode character '\u2192' in position 19: character maps to <undefined>
+[22/04/2026 16:35:21.18] Done. 
+[22/04/2026 16:35:35.85] Starting FULL market update... 
+
+============================================================
+  CryptoPredictX — Market Data Updater
+  Fetching daily close prices from Binance
+============================================================
+
+  [INFO] Updating BTC...
+
+============================================================
+Traceback (most recent call last):
+  File "C:\xampp\htdocs\CryptoPredictX\python\update_market_data.py", line 458, in <module>
+    main()
+    ~~~~^^
+  File "C:\xampp\htdocs\CryptoPredictX\python\update_market_data.py", line 420, in main
+    update_coin("BTCUSDT", "bitcoin_prices")
+    ~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\xampp\htdocs\CryptoPredictX\python\update_market_data.py", line 372, in update_coin
+    print(f"  Updating {symbol} \u2192 table `{table_name}`")
+    ~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\alkis\AppData\Local\Programs\Python\Python313\Lib\encodings\cp1252.py", line 19, in encode
+    return codecs.charmap_encode(input,self.errors,encoding_table)[0]
+           ~~~~~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+UnicodeEncodeError: 'charmap' codec can't encode character '\u2192' in position 19: character maps to <undefined>
+[22/04/2026 16:35:36.85] Update finished. 
+ 
+[22/04/2026 16:41:08.29] Starting FULL market update... 
+
+============================================================
+  CryptoPredictX — Market Data Updater
+  Fetching daily close prices from Binance
+============================================================
+
+  [INFO] Updating BTC...
+
+============================================================
+Traceback (most recent call last):
+  File "C:\xampp\htdocs\CryptoPredictX\python\update_market_data.py", line 458, in <module>
+    main()
+    ~~~~^^
+  File "C:\xampp\htdocs\CryptoPredictX\python\update_market_data.py", line 420, in main
+    update_coin("BTCUSDT", "bitcoin_prices")
+    ~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\xampp\htdocs\CryptoPredictX\python\update_market_data.py", line 372, in update_coin
+    print(f"  Updating {symbol} \u2192 table `{table_name}`")
+    ~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\alkis\AppData\Local\Programs\Python\Python313\Lib\encodings\cp1252.py", line 19, in encode
+    return codecs.charmap_encode(input,self.errors,encoding_table)[0]
+           ~~~~~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+UnicodeEncodeError: 'charmap' codec can't encode character '\u2192' in position 19: character maps to <undefined>
+[22/04/2026 16:41:09.26] Update finished. 
+ 
+[22/04/2026 16:41:54.31] Starting FULL market update... 
+
+============================================================
+  CryptoPredictX — Market Data Updater
+  Fetching daily close prices from Binance
+============================================================
+
+  [INFO] Updating BTC...
+
+============================================================
+Traceback (most recent call last):
+  File "C:\xampp\htdocs\CryptoPredictX\python\update_market_data.py", line 458, in <module>
+    main()
+    ~~~~^^
+  File "C:\xampp\htdocs\CryptoPredictX\python\update_market_data.py", line 420, in main
+    update_coin("BTCUSDT", "bitcoin_prices")
+    ~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\xampp\htdocs\CryptoPredictX\python\update_market_data.py", line 372, in update_coin
+    print(f"  Updating {symbol} \u2192 table `{table_name}`")
+    ~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\alkis\AppData\Local\Programs\Python\Python313\Lib\encodings\cp1252.py", line 19, in encode
+    return codecs.charmap_encode(input,self.errors,encoding_table)[0]
+           ~~~~~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+UnicodeEncodeError: 'charmap' codec can't encode character '\u2192' in position 19: character maps to <undefined>
+[22/04/2026 16:41:55.31] Update finished. 
+ 
+[22/04/2026 16:50:42.37] Starting FULL market update... 
+
+============================================================
+  CryptoPredictX — Market Data Updater
+  Fetching daily close prices from Binance
+============================================================
+
+  [INFO] Updating BTC...
+
+============================================================
+Traceback (most recent call last):
+  File "C:\xampp\htdocs\CryptoPredictX\python\update_market_data.py", line 487, in <module>
+    main()
+    ~~~~^^
+  File "C:\xampp\htdocs\CryptoPredictX\python\update_market_data.py", line 459, in main
+    update_coin("BTCUSDT", "bitcoin_prices")
+    ~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\xampp\htdocs\CryptoPredictX\python\update_market_data.py", line 411, in update_coin
+    print(f"  Updating {symbol} \u2192 table `{table_name}`")
+    ~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\alkis\AppData\Local\Programs\Python\Python313\Lib\encodings\cp1252.py", line 19, in encode
+    return codecs.charmap_encode(input,self.errors,encoding_table)[0]
+           ~~~~~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+UnicodeEncodeError: 'charmap' codec can't encode character '\u2192' in position 19: character maps to <undefined>
+[22/04/2026 16:50:43.29] Update finished. 
+ 
+[22/04/2026 16:53:36.52] Starting BTC / ETH / GOLD update... 
+
+============================================================
+  CryptoPredictX — Market Data Updater
+  Fetching daily close prices from Binance
+============================================================
+
+  [INFO] Updating BTC...
+
+============================================================
+Traceback (most recent call last):
+  File "C:\xampp\htdocs\CryptoPredictX\python\update_market_data.py", line 487, in <module>
+    main()
+    ~~~~^^
+  File "C:\xampp\htdocs\CryptoPredictX\python\update_market_data.py", line 459, in main
+    update_coin("BTCUSDT", "bitcoin_prices")
+    ~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\xampp\htdocs\CryptoPredictX\python\update_market_data.py", line 411, in update_coin
+    print(f"  Updating {symbol} \u2192 table `{table_name}`")
+    ~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\alkis\AppData\Local\Programs\Python\Python313\Lib\encodings\cp1252.py", line 19, in encode
+    return codecs.charmap_encode(input,self.errors,encoding_table)[0]
+           ~~~~~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+UnicodeEncodeError: 'charmap' codec can't encode character '\u2192' in position 19: character maps to <undefined>
+[22/04/2026 16:53:37.49] Update finished. 
+ 
+[22/04/2026 16:53:37.97] Starting BTC / ETH / GOLD update... 
+
+============================================================
+  CryptoPredictX — Market Data Updater
+  Fetching daily close prices from Binance
+============================================================
+
+  [INFO] Updating BTC...
+
+============================================================
+Traceback (most recent call last):
+  File "C:\xampp\htdocs\CryptoPredictX\python\update_market_data.py", line 487, in <module>
+    main()
+    ~~~~^^
+  File "C:\xampp\htdocs\CryptoPredictX\python\update_market_data.py", line 459, in main
+    update_coin("BTCUSDT", "bitcoin_prices")
+    ~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\xampp\htdocs\CryptoPredictX\python\update_market_data.py", line 411, in update_coin
+    print(f"  Updating {symbol} \u2192 table `{table_name}`")
+    ~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\alkis\AppData\Local\Programs\Python\Python313\Lib\encodings\cp1252.py", line 19, in encode
+    return codecs.charmap_encode(input,self.errors,encoding_table)[0]
+           ~~~~~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+UnicodeEncodeError: 'charmap' codec can't encode character '\u2192' in position 19: character maps to <undefined>
+[22/04/2026 16:53:38.95] Update finished. 
+ 
+[22/04/2026 16:53:45.89] Starting BTC / ETH / GOLD update... 
+
+============================================================
+  CryptoPredictX — Market Data Updater
+  Fetching daily close prices from Binance
+============================================================
+
+  [INFO] Updating BTC...
+
+============================================================
+Traceback (most recent call last):
+  File "C:\xampp\htdocs\CryptoPredictX\python\update_market_data.py", line 487, in <module>
+    main()
+    ~~~~^^
+  File "C:\xampp\htdocs\CryptoPredictX\python\update_market_data.py", line 459, in main
+    update_coin("BTCUSDT", "bitcoin_prices")
+    ~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\xampp\htdocs\CryptoPredictX\python\update_market_data.py", line 411, in update_coin
+    print(f"  Updating {symbol} \u2192 table `{table_name}`")
+    ~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\alkis\AppData\Local\Programs\Python\Python313\Lib\encodings\cp1252.py", line 19, in encode
+    return codecs.charmap_encode(input,self.errors,encoding_table)[0]
+           ~~~~~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+UnicodeEncodeError: 'charmap' codec can't encode character '\u2192' in position 19: character maps to <undefined>
+[22/04/2026 16:53:46.87] Update finished. 
+ 
+[22/04/2026 17:02:54.45] Starting BTC / ETH / GOLD update... 
+
+============================================================
+  CryptoPredictX — Market Data Updater
+  Fetching daily close prices from Binance
+============================================================
+
+  [INFO] Updating BTC...
+
+============================================================
+Traceback (most recent call last):
+  File "C:\xampp\htdocs\CryptoPredictX\python\update_market_data.py", line 487, in <module>
+    main()
+    ~~~~^^
+  File "C:\xampp\htdocs\CryptoPredictX\python\update_market_data.py", line 459, in main
+    update_coin("BTCUSDT", "bitcoin_prices")
+    ~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\xampp\htdocs\CryptoPredictX\python\update_market_data.py", line 411, in update_coin
+    print(f"  Updating {symbol} \u2192 table `{table_name}`")
+    ~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\alkis\AppData\Local\Programs\Python\Python313\Lib\encodings\cp1252.py", line 19, in encode
+    return codecs.charmap_encode(input,self.errors,encoding_table)[0]
+           ~~~~~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+UnicodeEncodeError: 'charmap' codec can't encode character '\u2192' in position 19: character maps to <undefined>
+[22/04/2026 17:02:55.58] Update finished. 
+ 
+[22/04/2026 17:11:31.13] Starting BTC / ETH / GOLD update... 
+
+============================================================
+  CryptoPredictX — Market Data Updater
+  Fetching daily close prices from Binance
+============================================================
+
+  [INFO] Updating BTC...
+
+============================================================
+Traceback (most recent call last):
+  File "C:\xampp\htdocs\CryptoPredictX\python\update_market_data.py", line 487, in <module>
+    main()
+    ~~~~^^
+  File "C:\xampp\htdocs\CryptoPredictX\python\update_market_data.py", line 459, in main
+    update_coin("BTCUSDT", "bitcoin_prices")
+    ~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\xampp\htdocs\CryptoPredictX\python\update_market_data.py", line 411, in update_coin
+    print(f"  Updating {symbol} \u2192 table `{table_name}`")
+    ~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\alkis\AppData\Local\Programs\Python\Python313\Lib\encodings\cp1252.py", line 19, in encode
+    return codecs.charmap_encode(input,self.errors,encoding_table)[0]
+           ~~~~~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+UnicodeEncodeError: 'charmap' codec can't encode character '\u2192' in position 19: character maps to <undefined>
+[22/04/2026 17:11:32.16] Update finished. 
+ 
+[22/04/2026 17:23:17.95] Starting BTC / ETH / GOLD update... 
+
+============================================================
+  CryptoPredictX — Market Data Updater
+  Fetching daily close prices from Binance
+============================================================
+
+  [INFO] Updating BTC...
+
+============================================================
+  Updating BTCUSDT -> table `bitcoin_prices`
+============================================================
+  [INFO] Latest stored date: 2026-04-21
+  [INFO] `bitcoin_prices` is already up to date (latest: 2026-04-21, last valid: 2026-04-21). Nothing to do.
+
+  [INFO] Updating ETH...
+
+============================================================
+  Updating ETHUSDT -> table `ethereum_prices`
+============================================================
+  [INFO] Latest stored date: 2026-04-21
+  [INFO] `ethereum_prices` is already up to date (latest: 2026-04-21, last valid: 2026-04-21). Nothing to do.
+
+  [INFO] Updating GOLD...
+  [INFO] Resolving gold symbol from Binance exchangeInfo...
+  [INFO] XAUUSDT not found in Binance exchangeInfo — skipping.
+  [INFO] Using gold symbol: PAXGUSDT
+
+============================================================
+  Updating PAXGUSDT -> table `gold_prices`
+============================================================
+  [INFO] Latest stored date: 2026-04-21
+  [INFO] `gold_prices` is already up to date (latest: 2026-04-21, last valid: 2026-04-21). Nothing to do.
+
+============================================================
+  All updates finished.
+============================================================
+
+[22/04/2026 17:23:21.45] Update finished. 
+ 
+[22/04/2026 17:23:40.95] Starting BTC / ETH / GOLD update... 
+
+============================================================
+  CryptoPredictX — Market Data Updater
+  Fetching daily close prices from Binance
+============================================================
+
+  [INFO] Updating BTC...
+
+============================================================
+  Updating BTCUSDT -> table `bitcoin_prices`
+============================================================
+  [INFO] Latest stored date: 2026-04-21
+  [INFO] `bitcoin_prices` is already up to date (latest: 2026-04-21, last valid: 2026-04-21). Nothing to do.
+
+  [INFO] Updating ETH...
+
+============================================================
+  Updating ETHUSDT -> table `ethereum_prices`
+============================================================
+  [INFO] Latest stored date: 2026-04-21
+  [INFO] `ethereum_prices` is already up to date (latest: 2026-04-21, last valid: 2026-04-21). Nothing to do.
+
+  [INFO] Updating GOLD...
+  [INFO] Resolving gold symbol from Binance exchangeInfo...
+  [INFO] XAUUSDT not found in Binance exchangeInfo — skipping.
+  [INFO] Using gold symbol: PAXGUSDT
+
+============================================================
+  Updating PAXGUSDT -> table `gold_prices`
+============================================================
+  [INFO] Latest stored date: 2026-04-21
+  [INFO] `gold_prices` is already up to date (latest: 2026-04-21, last valid: 2026-04-21). Nothing to do.
+
+============================================================
+  All updates finished.
+============================================================
+
+[22/04/2026 17:23:43.76] Update finished. 
+ 
+[22/04/2026 17:25:08.61] Starting BTC / ETH / GOLD update... 
+
+============================================================
+  CryptoPredictX — Market Data Updater
+  Fetching daily close prices from Binance
+============================================================
+
+  [INFO] Updating BTC...
+
+============================================================
+  Updating BTCUSDT -> table `bitcoin_prices`
+============================================================
+  [INFO] Latest stored date: 2026-04-21
+  [INFO] `bitcoin_prices` is already up to date (latest: 2026-04-21, last valid: 2026-04-21). Nothing to do.
+
+  [INFO] Updating ETH...
+
+============================================================
+  Updating ETHUSDT -> table `ethereum_prices`
+============================================================
+  [INFO] Latest stored date: 2026-04-21
+  [INFO] `ethereum_prices` is already up to date (latest: 2026-04-21, last valid: 2026-04-21). Nothing to do.
+
+  [INFO] Updating GOLD...
+  [INFO] Resolving gold symbol from Binance exchangeInfo...
+  [INFO] XAUUSDT not found in Binance exchangeInfo — skipping.
+  [INFO] Using gold symbol: PAXGUSDT
+
+============================================================
+  Updating PAXGUSDT -> table `gold_prices`
+============================================================
+  [INFO] Latest stored date: 2026-04-21
+  [INFO] `gold_prices` is already up to date (latest: 2026-04-21, last valid: 2026-04-21). Nothing to do.
+
+============================================================
+  All updates finished.
+============================================================
+
+[22/04/2026 17:25:11.80] Update finished. 
+ 
+[23/04/2026  0:12:33.13] Starting BTC / ETH / GOLD update... 
+
+============================================================
+  CryptoPredictX — Market Data Updater
+  Fetching daily close prices from Binance
+============================================================
+
+  [INFO] Updating BTC...
+
+============================================================
+  Updating BTCUSDT -> table `bitcoin_prices`
+============================================================
+[ERROR] Cannot connect to MySQL: 2003 (HY000): Can't connect to MySQL server on 'localhost:3306' (10061)
+        Check that XAMPP MySQL is running and the DB_CONFIG is correct.
+[23/04/2026  0:12:42.23] Update finished. 
+ 
+[25/04/2026  0:00:01.76] Starting BTC / ETH / GOLD update... 
+
+============================================================
+  CryptoPredictX — Market Data Updater
+  Fetching daily close prices from Binance
+============================================================
+
+  [INFO] Updating BTC...
+
+============================================================
+  Updating BTCUSDT -> table `bitcoin_prices`
+============================================================
+  [INFO] Latest stored date: 2026-04-23
+  [INFO] `bitcoin_prices` is already up to date (latest: 2026-04-23, last valid: 2026-04-23). Nothing to do.
+
+  [INFO] Updating ETH...
+
+============================================================
+  Updating ETHUSDT -> table `ethereum_prices`
+============================================================
+  [INFO] Latest stored date: 2026-04-23
+  [INFO] `ethereum_prices` is already up to date (latest: 2026-04-23, last valid: 2026-04-23). Nothing to do.
+
+  [INFO] Updating GOLD...
+  [INFO] Resolving gold symbol from Binance exchangeInfo...
+  [INFO] XAUUSDT not found in Binance exchangeInfo — skipping.
+  [INFO] Using gold symbol: PAXGUSDT
+
+============================================================
+  Updating PAXGUSDT -> table `gold_prices`
+============================================================
+  [INFO] Latest stored date: 2026-04-23
+  [INFO] `gold_prices` is already up to date (latest: 2026-04-23, last valid: 2026-04-23). Nothing to do.
+
+============================================================
+  All updates finished.
+============================================================
+
+[25/04/2026  0:00:07.41] Update finished. 
+ 
+[27/04/2026  0:00:01.46] Starting BTC / ETH / GOLD update... 

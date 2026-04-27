@@ -1,9 +1,9 @@
-<?php
+﻿<?php
 // CryptoPredict - Prediction Page
-// Dual LSTM deep learning pipelines: BTC next-day close + ETH next-day close
+// Dual LSTM + XGBoost Ensemble pipelines: BTC next-day close + ETH next-day close
 
 $page_title       = "CryptoPredict \xe2\x80\x93 BTC & ETH Next-Day Price Prediction";
-$page_description = "Predict next-day closing prices for Bitcoin and Ethereum using dual LSTM deep learning models trained on historical BTC and ETH market data.";
+$page_description = "Predict next-day closing prices for Bitcoin and Ethereum using an LSTM + XGBoost Ensemble deep learning model trained on historical BTC and ETH market data.";
 $current_year     = date('Y');
 ?>
 <!DOCTYPE html>
@@ -45,7 +45,7 @@ $current_year     = date('Y');
       <div class="hero-eyebrow" style="justify-content:center;margin-bottom:18px;">
         <div class="live-dot" aria-hidden="true"></div>
         <span class="badge">
-          <i class="fa-solid fa-brain"></i> LSTM Deep Learning
+          <i class="fa-solid fa-brain"></i> LSTM + XGBoost Ensemble
         </span>
       </div>
 
@@ -55,7 +55,7 @@ $current_year     = date('Y');
       </h1>
 
       <p class="predict-hero-sub">
-        Two independent LSTM deep learning pipelines trained on historical BTC and ETH
+        Two independent LSTM + XGBoost Ensemble pipelines trained on historical BTC and ETH
         market data. Click <strong>Run Predictions</strong> to generate live next-day
         forecasts for both assets simultaneously.
       </p>
@@ -68,7 +68,7 @@ $current_year     = date('Y');
         <div class="predict-meta-divider" aria-hidden="true"></div>
         <div class="predict-meta-item">
           <i class="fa-solid fa-brain" aria-hidden="true"></i>
-          <span>Dual LSTM Networks</span>
+          <span>LSTM + XGBoost Ensemble</span>
         </div>
         <div class="predict-meta-divider" aria-hidden="true"></div>
         <div class="predict-meta-item">
@@ -98,10 +98,7 @@ $current_year     = date('Y');
           <div class="predict-card-title">
             <span class="coin-badge btc">&#8383; Bitcoin</span>
           </div>
-          <span class="status-pill status-pending" id="modelStatusPill">
-            <span class="status-dot" aria-hidden="true"></span>
-            Awaiting Run
-          </span>
+
         </div>
         <div class="summary-grid">
           <div class="summary-item">
@@ -112,7 +109,7 @@ $current_year     = date('Y');
           <div class="summary-item featured">
             <div class="summary-label">Predicted Next-Day BTC Close</div>
             <div class="summary-value accent btc-accent" id="btcPredicted">&#8212;</div>
-            <div class="summary-note">LSTM output for tomorrow&rsquo;s BTC/USD</div>
+            <div class="summary-note">Ensemble output for tomorrow&rsquo;s BTC/USD</div>
           </div>
           <div class="summary-item">
             <div class="summary-label">Model Status</div>
@@ -134,6 +131,7 @@ $current_year     = date('Y');
             <span class="coin-badge eth">&#926; Ethereum</span>
           </div>
         </div>
+        
         <div class="summary-grid">
           <div class="summary-item">
             <div class="summary-label">Latest ETH Close</div>
@@ -143,7 +141,7 @@ $current_year     = date('Y');
           <div class="summary-item featured">
             <div class="summary-label">Predicted Next-Day ETH Close</div>
             <div class="summary-value accent eth-accent" id="ethPredicted">&#8212;</div>
-            <div class="summary-note">LSTM output for tomorrow's ETH/USD</div>
+            <div class="summary-note">Ensemble output for tomorrow's ETH/USD</div>
           </div>
           <div class="summary-item">
             <div class="summary-label">Model Status</div>
@@ -175,7 +173,7 @@ $current_year     = date('Y');
           </div>
 
           <p class="predict-card-desc">
-            Select what to predict, then click <strong>Run</strong>. The LSTM model
+            Select what to predict, then click <strong>Run</strong>. The LSTM + XGBoost Ensemble
             trains on historical data and returns the selected next-day close forecast.
           </p>
 
@@ -215,9 +213,87 @@ $current_year     = date('Y');
             <span id="modeNoteText">
               Both BTC and ETH predictions are generated simultaneously using
               13 shared time-series features over a 30-day lookback window.
-              First run may take 30-90 seconds while LSTM models train.
+              First run may take 30-90 seconds while LSTM + XGBoost models train.
             </span>
           </div>
+
+          <!-- ── MARKET FACTORS ─────────────────────────────────────
+               Factor selector: choose which external signals are
+               included alongside the base crypto features.
+               Flags are sent to the API as use_gold / use_news.
+               Backend model logic is handled server-side.
+          ─────────────────────────────────────────────────────────── -->
+          <div class="factor-selector-card" aria-label="Market factors">
+
+            <div class="factor-selector-header">
+              <i class="fa-solid fa-layer-group" aria-hidden="true"></i>
+              <span class="factor-selector-title">Market Factors Included</span>
+            </div>
+
+            <p class="factor-selector-desc">
+              External factors allow the model to incorporate broader market signals
+              alongside the base cryptocurrency price data.
+            </p>
+
+            <div class="factor-list">
+
+              <!-- Base Crypto — always on, cannot be disabled -->
+              <div class="factor-item factor-item--locked">
+                <span class="factor-check factor-check--on" aria-hidden="true">
+                  <i class="fa-solid fa-check"></i>
+                </span>
+                <span class="factor-label-wrap">
+                  <span class="factor-title">
+                    <i class="fa-brands fa-bitcoin" aria-hidden="true"></i>
+                    Base Crypto Features
+                  </span>
+                  <span class="factor-sub">BTC &amp; ETH price, returns, MA, volatility &mdash; always included</span>
+                </span>
+                <span class="factor-badge factor-badge--required">Required</span>
+              </div>
+
+              <!-- Gold -->
+              <label class="factor-item factor-item--toggle" id="factorGoldLabel">
+                <input type="checkbox" id="factorGold" name="factorGold" value="1"
+                       class="factor-hidden-cb" aria-label="Include Gold market data" />
+                <span class="factor-toggle-track" aria-hidden="true">
+                  <span class="factor-toggle-thumb"></span>
+                </span>
+                <span class="factor-label-wrap">
+                  <span class="factor-title">
+                    <i class="fa-solid fa-coins" aria-hidden="true"></i>
+                    Gold Market Data
+                  </span>
+                  <span class="factor-sub">Gold daily close via Binance (XAUUSDT / PAXGUSDT / XAUTUSDT) &mdash; cross-asset correlation</span>
+                </span>
+              </label>
+
+              <!-- News / Economic Events -->
+              <label class="factor-item factor-item--toggle" id="factorNewsLabel">
+                <input type="checkbox" id="factorNews" name="factorNews" value="1"
+                       class="factor-hidden-cb" aria-label="Include News and economic events" />
+                <span class="factor-toggle-track" aria-hidden="true">
+                  <span class="factor-toggle-thumb"></span>
+                </span>
+                <span class="factor-label-wrap">
+                  <span class="factor-title">
+                    <i class="fa-solid fa-newspaper" aria-hidden="true"></i>
+                    News &amp; Economic Events
+                  </span>
+                  <span class="factor-sub">Sentiment signal from economic calendar &amp; crypto news</span>
+                </span>
+              </label>
+
+            </div><!-- /.factor-list -->
+
+            <!-- Live selection summary -->
+            <div class="factor-summary" id="factorSummary" aria-live="polite">
+              <i class="fa-solid fa-filter" aria-hidden="true"></i>
+              <span id="factorSummaryText">Selected inputs: Crypto only</span>
+            </div>
+
+          </div><!-- /.factor-selector-card -->
+          <!-- ── END MARKET FACTORS ─────────────────────────────── -->
 
           <form class="predict-form" id="predictForm" aria-label="Run predictions"
                 onsubmit="return false;">
@@ -225,6 +301,14 @@ $current_year     = date('Y');
               <i class="fa-solid fa-bolt"></i>
               Run Predictions
               <span class="btn-run-note">live</span>
+            </button>
+            <button type="button" class="btn-clear-pred" id="clearPredBtn"
+                    title="Remove saved prediction and reset output cards">
+              <i class="fa-solid fa-trash-can"></i> Clear Prediction
+            </button>
+            <button type="button" class="btn-reset-opts" id="resetOptionsBtn"
+                    title="Reset mode and factor choices to defaults">
+              <i class="fa-solid fa-rotate-left"></i> Reset Options
             </button>
           </form>
         </div>
@@ -234,6 +318,15 @@ $current_year     = date('Y');
 
     </div><!-- /.predict-layout -->
 
+
+    <!-- ── SAVED PREDICTION BANNER ─────────────────────────────── -->
+    <!-- Shown on page load when a saved prediction is restored from localStorage -->
+    <div id="savedPredBanner" class="saved-pred-banner" style="display:none;" role="status" aria-live="polite">
+      <i class="fa-solid fa-clock-rotate-left" aria-hidden="true"></i>
+      Showing saved prediction from <strong id="savedPredTime"></strong>
+      &nbsp;&mdash;&nbsp;
+      <button type="button" class="saved-pred-dismiss" onclick="hideSavedBanner()">Dismiss</button>
+    </div>
 
     <!-- ── DUAL RESULT ROW ──────────────────────────────────────── -->
     <div class="dual-panel-row reveal" id="prediction-result">
@@ -252,7 +345,7 @@ $current_year     = date('Y');
           <div class="result-placeholder-icon" aria-hidden="true">&#8383;</div>
           <div class="result-placeholder-title">Bitcoin prediction will appear here</div>
           <div class="result-placeholder-sub">
-            Click <strong>Run Predictions</strong> to start the BTC LSTM pipeline.
+            Click <strong>Run Predictions</strong> to start the BTC LSTM + XGBoost Ensemble pipeline.
           </div>
         </div>
 
@@ -289,7 +382,7 @@ $current_year     = date('Y');
           <div class="result-placeholder-icon" aria-hidden="true">&#926;</div>
           <div class="result-placeholder-title">Ethereum prediction will appear here</div>
           <div class="result-placeholder-sub">
-            Click <strong>Run Predictions</strong> to start the ETH LSTM pipeline.
+            Click <strong>Run Predictions</strong> to start the ETH LSTM + XGBoost Ensemble pipeline.
           </div>
         </div>
 
@@ -313,6 +406,10 @@ $current_year     = date('Y');
       </div><!-- /.predict-card ETH result -->
 
     </div><!-- /.dual-panel-row #prediction-result -->
+
+    <!-- ── TOMORROW USD MARKET EVENTS ───────────────────────────── -->
+    <!-- Populated by buildTomorrowEventsHTML() in script.js after prediction runs -->
+    <div id="tomorrowEventsArea" style="display:none;" aria-live="polite"></div>
 
 
 
@@ -344,11 +441,11 @@ $current_year     = date('Y');
         </div>
         <p class="footer-desc">
           A deep learning cryptocurrency forecasting platform built as a university
-          machine learning research project. Powered by dual LSTM networks trained
+          machine learning research project. Powered by dual LSTM + XGBoost Ensemble networks trained
           on historical BTC and ETH market data.
         </p>
         <div class="footer-socials" aria-label="Social links">
-          <a href="#" class="social-btn" aria-label="GitHub">
+          <a href="https://github.com/AlkisEll/CSE-473-Project" class="social-btn" aria-label="GitHub" target="_blank" rel="noopener noreferrer">
             <i class="fa-brands fa-github"></i>
           </a>
         </div>
@@ -371,7 +468,7 @@ $current_year     = date('Y');
         <h4>Technology</h4>
         <ul class="footer-links" role="list">
           <li><a href="#">Python / TensorFlow</a></li>
-          <li><a href="#">Keras LSTM</a></li>
+          <li><a href="#">Keras LSTM + XGBoost</a></li>
           <li><a href="#">NumPy / Pandas</a></li>
           <li><a href="#">PHP Backend</a></li>
           <li><a href="#">Binance API Data</a></li>
@@ -390,13 +487,12 @@ $current_year     = date('Y');
         <i class="fa-solid fa-flask"></i> Research Project
       </span>
     </div>
+    <div class="footer-researchers">
+      <i class="fa-solid fa-users"></i> Researchers: Alkiviades Ellinides &amp; Antreas Christodoulou
+    </div>
 
   </div><!-- /.container -->
 </footer>
-
-
-<!-- Chart.js (loaded before script.js so Chart is available) -->
-<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.2/dist/chart.umd.min.js"></script>
 
 <!-- Shared prediction logic: fetch, parse, render charts -->
 <script src="script.js"></script>

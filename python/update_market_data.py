@@ -5,10 +5,18 @@ CryptoPredictX — Database maintenance script.
 
 PURPOSE
 -------
-Fetches daily closing prices for Bitcoin (BTCUSDT) and Ethereum (ETHUSDT)
-from the public Binance Klines API and stores them in a local MySQL database.
+Fetches daily closing prices for Bitcoin (BTCUSDT), Ethereum (ETHUSDT),
+and Gold from the public Binance Klines API and stores them in
+a local MySQL database.
 
-  - First run  : downloads the full available history (up to ~2017-08-17 for BTC)
+Gold symbol is resolved dynamically via the Binance exchangeInfo endpoint
+(candidates tried in order: XAUUSDT, PAXGUSDT, XAUTUSDT).  If none are
+traded on Binance the gold update is skipped cleanly.
+
+  - First run  : downloads the full available history
+                   BTC  → ~2017-08-17
+                   ETH  → ~2017-11-09
+                   GOLD → depends on which symbol is active on Binance
   - Later runs : only fetches rows that are newer than the latest date in the DB
 
 This script does NOT train or run any model.
@@ -33,6 +41,7 @@ TABLES EXPECTED
 ---------------
     bitcoin_prices  (id INT AUTO_INCREMENT PK, date DATE UNIQUE, close_price DECIMAL(18,8))
     ethereum_prices (id INT AUTO_INCREMENT PK, date DATE UNIQUE, close_price DECIMAL(18,8))
+    gold_prices     (id INT AUTO_INCREMENT PK, date DATE UNIQUE, close_price DECIMAL(18,8))
 """
 
 import sys
@@ -52,16 +61,26 @@ DB_CONFIG = {
     "database": "cryptopredict",
 }
 
-# Binance public REST endpoint – no API key required
-BINANCE_KLINES_URL = "https://api.binance.com/api/v3/klines"
+# Binance public REST endpoints – no API key required
+BINANCE_KLINES_URL       = "https://api.binance.com/api/v3/klines"
+BINANCE_EXCHANGE_INFO_URL = "https://api.binance.com/api/v3/exchangeInfo"
 
 # Maximum rows Binance will return per request
 BINANCE_BATCH_LIMIT = 1000
 
-# Earliest dates Binance has data for each symbol
+# Earliest dates Binance has data for each symbol.
+# Any symbol not listed here falls back to "2017-01-01".
 BINANCE_GENESIS = {
-    "BTCUSDT": "2017-08-17",
-    "ETHUSDT": "2017-11-09",
+    "BTCUSDT":  "2017-08-17",
+    "ETHUSDT":  "2017-11-09",
+    # ── GOLD candidates ───────────────────────────────────────────────────────
+    # resolve_gold_symbol() picks whichever of these is active on Binance.
+    # XAUUSDT  — Gold spot (Binance listed ~2019-07-29, delisted in some regions)
+    # PAXGUSDT — PAX Gold token backed 1:1 by physical gold
+    # XAUTUSDT — Tether Gold token backed 1:1 by physical gold
+    "XAUUSDT":  "2019-07-29",
+    "PAXGUSDT": "2019-09-26",
+    "XAUTUSDT": "2020-01-23",
 }
 
 
@@ -175,7 +194,7 @@ def fetch_all_missing_data(symbol, start_date=None):
     while True:
         batch_num += 1
         print(f"  [FETCH] Requesting batch {batch_num} for {symbol} "
-              f"(from {datetime.utcfromtimestamp(start_ms / 1000).strftime('%Y-%m-%d')}) …", end=" ")
+              f"(from {datetime.fromtimestamp(start_ms / 1000, timezone.utc).strftime('%Y-%m-%d')}) …", end=" ")
 
         raw = fetch_binance_batch(symbol, start_time_ms=start_ms)
 
@@ -206,7 +225,7 @@ def fetch_all_missing_data(symbol, start_date=None):
     for row in all_rows:
         open_time_ms  = row[0]
         close_price   = float(row[4])
-        date = datetime.utcfromtimestamp(open_time_ms / 1000).date()
+        date = datetime.fromtimestamp(open_time_ms / 1000, timezone.utc).date()
         records.append({"date": date, "close_price": close_price})
 
     df = pd.DataFrame(records)
@@ -286,6 +305,93 @@ def insert_prices(conn, table_name, df):
           f"  Latest stored date: {df['date'].max()}")
 
 
+# ── Gold symbol resolver ────────────────────────────────────────────────────
+
+# Candidates tried in priority order.
+# resolve_gold_symbol() validates each against Binance exchangeInfo before
+# attempting a klines probe, so HTTP 400s are avoided entirely.
+GOLD_SYMBOL_CANDIDATES = ("XAUUSDT", "PAXGUSDT", "XAUTUSDT")
+
+
+def get_binance_symbols():
+    """
+    Fetch the set of all currently-traded symbol names from Binance exchangeInfo.
+
+    Returns
+    -------
+    set of str   e.g. {'BTCUSDT', 'ETHUSDT', 'PAXGUSDT', ...}
+    Returns an empty set on any network or parse error.
+    """
+    try:
+        response = requests.get(BINANCE_EXCHANGE_INFO_URL, timeout=15)
+        response.raise_for_status()
+        data = response.json()
+        return {s["symbol"] for s in data.get("symbols", [])}
+    except Exception as err:
+        print(f"  [WARN] Could not fetch Binance exchangeInfo: {err}")
+        return set()
+
+
+def resolve_gold_symbol():
+    """
+    Detect which gold-related symbol is currently active on Binance.
+
+    Strategy
+    --------
+    1. Fetch all traded symbols from Binance exchangeInfo (no HTTP 400 risk).
+    2. Walk GOLD_SYMBOL_CANDIDATES in order; pick the first that appears in
+       the exchangeInfo response.
+    3. Confirm the chosen symbol actually has klines data with a 1-candle probe.
+    4. Return the validated symbol, or None if nothing works.
+
+    Returns
+    -------
+    str or None
+    """
+    print("  [INFO] Resolving gold symbol from Binance exchangeInfo...")
+
+    # ── Step 1: fetch the authoritative symbol list ────────────────────────
+    traded_symbols = get_binance_symbols()
+    if not traded_symbols:
+        print("  [WARN] exchangeInfo returned no symbols — gold update skipped.")
+        return None
+
+    # ── Step 2: find first candidate that Binance actually trades ──────────
+    matched = None
+    for candidate in GOLD_SYMBOL_CANDIDATES:
+        if candidate in traded_symbols:
+            matched = candidate
+            break
+        else:
+            print(f"  [INFO] {candidate} not found in Binance exchangeInfo — skipping.")
+
+    if matched is None:
+        print("  [WARN] No valid Binance gold symbol found. Gold update skipped.")
+        return None
+
+    # ── Step 3: klines probe to confirm live data exists ──────────────────
+    probe_start_ms = int(
+        datetime(2023, 1, 1, tzinfo=timezone.utc).timestamp() * 1000
+    )
+    params = {
+        "symbol":    matched,
+        "interval":  "1d",
+        "startTime": probe_start_ms,
+        "limit":     1,
+    }
+    try:
+        probe = requests.get(BINANCE_KLINES_URL, params=params, timeout=10)
+        if probe.status_code == 200 and isinstance(probe.json(), list) and len(probe.json()) > 0:
+            print(f"  [INFO] Using gold symbol: {matched}")
+            return matched
+        else:
+            print(f"  [WARN] {matched} found in exchangeInfo but klines probe returned no data.")
+            return None
+    except Exception as err:
+        print(f"  [WARN] klines probe for {matched} failed ({err}). Gold update skipped.")
+        return None
+
+
 # ── Per-coin update logic ──────────────────────────────────────────────────────
 
 def update_coin(symbol, table_name):
@@ -302,7 +408,7 @@ def update_coin(symbol, table_name):
     table_name : str  e.g. 'bitcoin_prices'
     """
     print(f"\n{'='*60}")
-    print(f"  Updating {symbol} → table `{table_name}`")
+    print(f"  Updating {symbol} -> table `{table_name}`")
     print(f"{'='*60}")
 
     conn   = get_connection()
@@ -349,8 +455,28 @@ def main():
     print("  Fetching daily close prices from Binance")
     print("="*60)
 
+    print("\n  [INFO] Updating BTC...")
     update_coin("BTCUSDT", "bitcoin_prices")
+
+    print("\n  [INFO] Updating ETH...")
     update_coin("ETHUSDT", "ethereum_prices")
+
+    # ── GOLD integration ──────────────────────────────────────────────────────
+    # Gold symbol is resolved dynamically so we never hard-code a symbol that
+    # Binance may have delisted.  If none of the candidates are active the
+    # section is skipped cleanly without affecting BTC / ETH.
+    print("\n  [INFO] Updating GOLD...")
+    try:
+        gold_symbol = resolve_gold_symbol()
+        if gold_symbol is not None:
+            update_coin(gold_symbol, "gold_prices")
+        else:
+            print("  [WARN] Gold update skipped — no valid Binance symbol available.")
+            print("         BTC and ETH updates are unaffected.")
+    except Exception as gold_err:
+        print(f"  [ERROR] Gold update failed and was skipped: {gold_err}")
+        print("          BTC and ETH updates are unaffected.")
+    # ── end GOLD integration ───────────────────────────────────────────────────
 
     print("\n" + "="*60)
     print("  All updates finished.")

@@ -4,7 +4,7 @@
 // when integrated with a Python/Flask backend via REST or proc_open.
 
 $page_title       = "CryptoPredict – AI-Powered BTC & ETH Price Prediction";
-$page_description = "Predict Bitcoin and Ethereum next-day closing prices using dual LSTM deep learning trained on BTC+ETH historical data.";
+$page_description = "Predict Bitcoin and Ethereum next-day closing prices using an LSTM + XGBoost Ensemble deep learning model trained on BTC+ETH historical data.";
 $current_year     = date('Y');
 
 // Placeholder prediction data — replace with live Python model output
@@ -71,7 +71,7 @@ $prediction = [
         </h1>
 
         <p class="hero-sub">
-          CryptoPredict uses dual LSTM deep learning models trained on BTC & ETH
+          CryptoPredict uses LSTM + XGBoost Ensemble deep learning models trained on BTC & ETH
           historical data to forecast the next-day closing price of both assets
           with high accuracy.
         </p>
@@ -129,14 +129,14 @@ $prediction = [
                 <div class="coin-icon btc"><img src="https://upload.wikimedia.org/wikipedia/commons/4/46/Bitcoin.svg" alt="Bitcoin" /></div>
                 <div>
                   <div class="coin-info-name">Bitcoin</div>
-                  <div class="coin-info-price">LSTM Target</div>
+                  <div class="coin-info-price">Ensemble Target</div>
                 </div>
               </div>
               <div class="coin-pill">
                 <div class="coin-icon eth"><img src="https://upload.wikimedia.org/wikipedia/commons/0/05/Ethereum_logo_2014.svg" alt="Ethereum" /></div>
                 <div>
                   <div class="coin-info-name">Ethereum</div>
-                  <div class="coin-info-price">LSTM Target</div>
+                  <div class="coin-info-price">Ensemble Target</div>
                 </div>
               </div>
             </div>
@@ -182,8 +182,8 @@ $prediction = [
           <i class="fa-solid fa-cubes" style="color:var(--warning)"></i>
         </div>
         <div>
-          <div class="stat-value">2 LSTMs</div>
-          <div class="stat-label">Deep Learning Models</div>
+          <div class="stat-value">Ensemble</div>
+          <div class="stat-label">LSTM + XGBoost Models</div>
         </div>
       </div>
 
@@ -224,10 +224,11 @@ $prediction = [
     <div class="features-grid">
 
       <div class="feature-card reveal">
-        <h3 class="feature-title">Deep Learning (LSTM)</h3>
+        <h3 class="feature-title">Deep Learning (LSTM + XGBoost)</h3>
         <p class="feature-desc">
-          Long Short-Term Memory networks capture complex temporal dependencies
-          across multi-step time windows, learning sequential Bitcoin price patterns.
+          LSTM networks capture complex temporal dependencies across multi-step time windows,
+          combined with XGBoost for tabular pattern learning. Final prediction is a
+          weighted ensemble (70% LSTM + 30% XGBoost).
         </p>
         <span class="feature-tag">Core Model</span>
       </div>
@@ -235,7 +236,7 @@ $prediction = [
       <div class="feature-card reveal">
         <h3 class="feature-title">BTC Next-Day Prediction</h3>
         <p class="feature-desc">
-          A dedicated LSTM pipeline predicts Bitcoin's next-day closing
+          A dedicated LSTM + XGBoost Ensemble pipeline predicts Bitcoin's next-day closing
           price using 30-day rolling windows of 13 shared time-series features.
         </p>
         <span class="feature-tag">BTC Pipeline</span>
@@ -244,7 +245,7 @@ $prediction = [
       <div class="feature-card reveal">
         <h3 class="feature-title">ETH Next-Day Prediction</h3>
         <p class="feature-desc">
-          A parallel LSTM pipeline predicts Ethereum's next-day closing
+          A parallel LSTM + XGBoost Ensemble pipeline predicts Ethereum's next-day closing
           price, enriched by BTC correlation and cross-asset ratio signals.
         </p>
         <span class="feature-tag">ETH Pipeline</span>
@@ -303,7 +304,7 @@ $prediction = [
         </h2>
         <p class="about-text reveal">
           CryptoPredict is a final-year machine learning research project that
-          investigates how LSTM deep learning models can predict next-day closing
+          investigates how LSTM + XGBoost Ensemble deep learning models can predict next-day closing
           prices for both Bitcoin and Ethereum using shared historical market features.
         </p>
         <p class="about-text reveal">
@@ -319,7 +320,7 @@ $prediction = [
           </li>
           <li>
             <div class="list-check" aria-hidden="true">&#10003;</div>
-            <span>Python backend: TensorFlow / Keras LSTM networks</span>
+            <span>Python backend: TensorFlow / Keras LSTM + XGBoost Ensemble</span>
           </li>
           <li>
             <div class="list-check" aria-hidden="true">&#10003;</div>
@@ -368,7 +369,7 @@ $prediction = [
             <div class="info-icon" aria-hidden="true"><i class="fa-solid fa-screwdriver-wrench"></i></div>
             <div>
               <div class="info-key">Tech Stack</div>
-              <div class="info-val">Python &middot; TensorFlow / Keras &middot; LSTM &middot; PHP &middot; JS</div>
+              <div class="info-val">Python &middot; TensorFlow / Keras &middot; LSTM + XGBoost &middot; PHP &middot; JS</div>
             </div>
           </div>
 
@@ -408,22 +409,22 @@ $prediction = [
       </span>
     </div>
     <h2 class="section-title reveal" id="modelTitle">
-      Dual LSTM Deep Learning Architecture
+      Dual LSTM + XGBoost Ensemble Architecture
     </h2>
     <p class="section-sub reveal">
-      Two independent LSTM networks are trained on historical BTC and ETH data.
-      Each learns the sequential patterns in its target asset's price history
+      Two independent LSTM + XGBoost Ensemble pipelines are trained on historical BTC and ETH data.
+      Each learns sequential and tabular patterns in its target asset's price history
       while also using cross-asset signals for improved accuracy.
     </p>
 
     <!-- Model cards -->
     <div class="model-grid">
 
-      <!-- BTC LSTM -->
+      <!-- BTC LSTM + XGBoost -->
       <div class="model-card reveal">
         <div class="model-icon" aria-hidden="true"><i class="fa-brands fa-bitcoin" style="color:var(--btc)"></i></div>
-        <div class="model-title">BTC LSTM Pipeline</div>
-        <div class="model-subtitle">LSTM(64) &rarr; LSTM(32) &rarr; Dense(1)</div>
+        <div class="model-title">BTC LSTM + XGBoost Ensemble</div>
+        <div class="model-subtitle">LSTM(64) &rarr; LSTM(32) &rarr; Dense(1) &nbsp;+&nbsp; XGBoost</div>
         <p class="model-desc">
           Trained on 30-day rolling windows of 13 BTC + ETH features.
           Predicts Bitcoin's next-day closing price. Adam optimizer,
@@ -448,11 +449,11 @@ $prediction = [
         </div>
       </div>
 
-      <!-- ETH LSTM -->
+      <!-- ETH LSTM + XGBoost -->
       <div class="model-card reveal">
         <div class="model-icon" aria-hidden="true"><i class="fa-brands fa-ethereum" style="color:var(--eth)"></i></div>
-        <div class="model-title">ETH LSTM Pipeline</div>
-        <div class="model-subtitle">LSTM(64) &rarr; LSTM(32) &rarr; Dense(1)</div>
+        <div class="model-title">ETH LSTM + XGBoost Ensemble</div>
+        <div class="model-subtitle">LSTM(64) &rarr; LSTM(32) &rarr; Dense(1) &nbsp;+&nbsp; XGBoost</div>
         <p class="model-desc">
           Identical architecture to the BTC pipeline but trained to predict
           Ethereum's next-day closing price. Benefits from BTC/ETH
@@ -484,7 +485,7 @@ $prediction = [
         <div class="model-title">Shared Feature Set</div>
         <div class="model-subtitle">13 time-series features &middot; 30-day lookback</div>
         <p class="model-desc">
-          Both LSTM pipelines share the same 13-feature input: BTC and ETH price,
+          Both LSTM + XGBoost pipelines share the same 13-feature input: BTC and ETH price,
           volume, daily returns, 7/14/30-day moving averages, rolling volatility,
           and the BTC/ETH price ratio and giving each network full cross-asset context.
         </p>
@@ -606,7 +607,7 @@ $prediction = [
           on historical BTC and ETH market data.
         </p>
         <div class="footer-socials" aria-label="Social links">
-          <a href="#" class="social-btn" aria-label="GitHub">
+          <a href="https://github.com/AlkisEll/CSE-473-Project" class="social-btn" aria-label="GitHub" target="_blank" rel="noopener noreferrer">
             <i class="fa-brands fa-github"></i>
           </a>
         </div>
@@ -647,6 +648,9 @@ $prediction = [
       <span class="footer-badge">
         <i class="fa-solid fa-flask"></i> Research Project
       </span>
+    </div>
+    <div class="footer-researchers">
+      <i class="fa-solid fa-users"></i> Researchers: Alkiviades Ellinides &amp; Antreas Christodoulou
     </div>
 
   </div><!-- /.container -->

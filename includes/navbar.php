@@ -40,6 +40,12 @@ $on_home    = ($nav_active === 'home');
         <a href="<?= $nav_base ?>project_work.php"
            <?= $nav_active === 'project' ? 'class="active"' : '' ?>>Project Work</a>
       </li>
+      <li>
+        <a href="<?= $nav_base ?>calendar_news.php"
+           <?= $nav_active === 'calendar' ? 'class="active"' : '' ?>>
+          <i class="fa-solid fa-calendar-week" aria-hidden="true" style="font-size:0.8em;opacity:0.8;"></i>
+          Calendar</a>
+      </li>
     </ul>
 
     <!-- Actions -->

@@ -299,14 +299,16 @@ $current_year     = date('Y');
 
     <p class="pw-hero-sub">
       A structured explanation of how CryptoPredictX works from data collection
-      and preprocessing through to LSTM modelling and system deployment.
+      and preprocessing through to LSTM + XGBoost ensemble modelling,
+      Gold & news feature integration, and system deployment.
     </p>
 
     <div class="pw-hero-meta">
       <span class="pw-meta-item"><i class="fa-solid fa-database"></i> MySQL + Binance API</span>
       <span class="pw-meta-item"><i class="fa-brands fa-python"></i> Python / TensorFlow</span>
-      <span class="pw-meta-item"><i class="fa-solid fa-brain"></i> Dual LSTM Networks</span>
-      <span class="pw-meta-item"><i class="fa-solid fa-coins"></i> BTC / ETH</span>
+      <span class="pw-meta-item"><i class="fa-solid fa-brain"></i> LSTM + XGBoost Ensemble</span>
+      <span class="pw-meta-item"><i class="fa-solid fa-coins"></i> BTC / ETH + Gold</span>
+      <span class="pw-meta-item"><i class="fa-solid fa-newspaper"></i> ForexFactory News</span>
     </div>
 
   </div>
@@ -388,24 +390,34 @@ $current_year     = date('Y');
               All price data is collected from the Binance public API, which provides free access
               to historical daily candlestick data for trading pairs including BTCUSDT and ETHUSDT.
               A daily candle contains the open price, high, low, closing price, and volume for one
-              calendar day in UTC time.
-            </p>
-            <p>
-              We only use the daily closing price, as it represents the final agreed price for that
-              day and is the standard benchmark used in financial analysis.
+              calendar day in UTC time. We only use the daily closing price, as it represents the
+              final agreed price for that day and is the standard benchmark used in financial analysis.
             </p>
             <p>
               Because running a live Binance API call every time the model needs data would be slow
-              and unreliable, we store all historical data in a local MySQL database. This means data
-              is fetched from Binance once (or incrementally when new days become available), and
-              the model always reads from the local database. This separation of concerns makes the
-              system faster and more robust.
+              and unreliable, we store all historical data in a local MySQL database. Data is fetched
+              from Binance once — or incrementally when new days become available — and the model
+              always reads from the local database. This separation of concerns makes the system
+              faster and more robust.
             </p>
             <p>
               One important rule we enforce is that today's candle is never stored. Since the
               current day's candle is still open and its closing price has not been finalised,
               including it would introduce inaccurate data. The script only stores rows where the
               date is strictly before today's UTC date.
+            </p>
+            <p>
+              Beyond BTC and ETH, the system optionally collects <strong>Gold daily closing prices</strong>
+              (PAXGUSDT / XAUTUSDT via Binance) as a cross-asset signal. Gold is stored in a
+              separate <code>gold_prices</code> table and merged into the dataset at training time
+              only when the Gold feature flag is enabled.
+            </p>
+            <p>
+              A second, independent data source is the <strong>ForexFactory economic calendar</strong>.
+              A weekly XML feed is downloaded by <code>update_forexfactory_data.py</code> and stored
+              in the <code>forexfactory_events</code> table. This provides structured data about
+              high-impact USD macro events — CPI, NFP, FOMC meetings, and rate decisions — which
+              can meaningfully move crypto markets.
             </p>
           </div>
         </section>
@@ -427,21 +439,34 @@ $current_year     = date('Y');
               preparation steps before being fed into the model.
             </p>
             <p>
-              First, all rows are sorted by date in ascending order. This is essential because LSTM
-              models are sensitive to the order of data, the sequence must reflect the true
-              chronological flow of time.
+              <strong>Chronological sorting.</strong> All rows are sorted by date in ascending order.
+              This is essential because LSTM models are sensitive to the order of data — the sequence
+              must reflect the true chronological flow of time.
             </p>
             <p>
-              Next, any rows containing missing values are removed. These can appear during feature
-              engineering when calculations require a minimum number of previous days (for example, a
-              30-day moving average cannot be computed for the first 29 days). Rather than filling
-              in estimated values, we simply drop those rows to keep the data clean.
+              <strong>Multi-source merging.</strong> The BTC and ETH tables are inner-joined on
+              date so only days where both assets have a recorded close are kept. When Gold is
+              enabled, a further inner join is applied against the <code>gold_prices</code> table.
+              Using an inner join ensures the model never trains on a day that is missing data for
+              any active source.
             </p>
             <p>
-              Finally, all feature values are scaled to the range 0–1 using a MinMaxScaler.
-              Neural networks train significantly better when all inputs are on the same numerical
-              scale. Importantly, the scaler is fitted only on the training data and then applied
-              to the test data, this prevents data leakage, where the model could
+              <strong>News feature merging.</strong> ForexFactory USD event counts are merged via
+              a <em>left</em> join so that days with no calendar events are not discarded.
+              Any gaps (weekends, holidays) are filled with zero, meaning the model sees
+              "no macro events" rather than a missing value.
+            </p>
+            <p>
+              <strong>Dropping incomplete rows.</strong> After feature engineering, rows that still
+              contain NaN values — primarily the first 29 days where a 30-day moving average cannot
+              yet be computed — are dropped. Rather than imputing estimated values we remove those
+              rows entirely to keep the dataset clean.
+            </p>
+            <p>
+              <strong>Scaling.</strong> All feature values are scaled to the range 0–1 using a
+              MinMaxScaler. Neural networks train significantly better when all inputs are on the
+              same numerical scale. The scaler is fitted only on the training portion of the data
+              and then applied to the test set — this prevents data leakage, where the model could
               inadvertently learn something about the future.
             </p>
           </div>
@@ -461,7 +486,8 @@ $current_year     = date('Y');
           <div class="pw-body">
             <p>
               Raw closing prices alone do not give the model enough context to detect patterns.
-              We therefore engineer a set of additional features from the raw data.
+              We engineer additional features from each active data source. The exact feature count
+              depends on which optional sources are enabled at run time.
             </p>
           </div>
           <div class="pw-cards">
@@ -473,6 +499,7 @@ $current_year     = date('Y');
               <div class="pw-card-desc">
                 Percentage change in price day-over-day. Gives the model a
                 momentum signal, whether the market has been rising or falling.
+                Computed for BTC, ETH, and Gold when enabled.
               </div>
             </div>
             <div class="pw-card">
@@ -481,8 +508,8 @@ $current_year     = date('Y');
               </div>
               <div class="pw-card-title">Moving Averages</div>
               <div class="pw-card-desc">
-                7, 14, and 30-day rolling averages. Smooths short-term noise
-                and reveals the medium and longer-term trend direction.
+                7, 14, and 30-day rolling averages per asset. Smooths short-term
+                noise and reveals the medium and longer-term trend direction.
               </div>
             </div>
             <div class="pw-card">
@@ -491,8 +518,8 @@ $current_year     = date('Y');
               </div>
               <div class="pw-card-title">Rolling Volatility</div>
               <div class="pw-card-desc">
-                Standard deviation of 7-day returns. High volatility periods
-                often behave differently and this signal helps the model adapt.
+                Standard deviation of 7-day returns per asset. High volatility
+                periods often behave differently and this signal helps the model adapt.
               </div>
             </div>
             <div class="pw-card">
@@ -505,11 +532,35 @@ $current_year     = date('Y');
                 unusual divergences that can be informative for either prediction.
               </div>
             </div>
+            <div class="pw-card">
+              <div class="pw-card-icon" style="color:var(--warning)">
+                <i class="fa-solid fa-coins"></i>
+              </div>
+              <div class="pw-card-title">Gold Features <span style="font-size:0.72rem;color:var(--success);font-weight:700;">&check; Optional</span></div>
+              <div class="pw-card-desc">
+                When Gold is enabled, six additional features are added: close price,
+                daily return, 7-day volatility, and 7/14/30-day moving averages for Gold.
+                Acts as a cross-asset risk-sentiment signal.
+              </div>
+            </div>
+            <div class="pw-card">
+              <div class="pw-card-icon" style="color:var(--accent)">
+                <i class="fa-solid fa-newspaper"></i>
+              </div>
+              <div class="pw-card-title">News / Economic Events <span style="font-size:0.72rem;color:var(--success);font-weight:700;">&check; Optional</span></div>
+              <div class="pw-card-desc">
+                Eight daily count and flag features from the ForexFactory USD calendar:
+                total events, high/medium/low impact counts, and binary flags for
+                CPI, NFP, FOMC, and rate-decision days.
+              </div>
+            </div>
           </div>
           <div class="pw-body" style="margin-top:16px;">
             <p>
-              In total, the model uses 13 features across both assets, giving it a richer view of
-              market conditions than price data alone would provide.
+              The base configuration uses <strong>13 features</strong> (BTC + ETH price, returns,
+              volatility, moving averages, and BTC/ETH ratio). Enabling Gold adds 6 more features
+              (19 total); enabling News adds a further 8 (up to 27). The model architecture adjusts
+              automatically to the active feature count at training time.
             </p>
           </div>
         </section>
@@ -527,37 +578,42 @@ $current_year     = date('Y');
           </div>
           <div class="pw-body">
             <p>
-              The machine learning model used is a Long Short-Term Memory (LSTM) neural network.
-              LSTMs are a type of recurrent neural network that were specifically designed to work
-              with sequential data, data where the order and timing of observations matters.
+              The system uses a <strong>dual-model ensemble</strong>: a Long Short-Term Memory
+              (LSTM) neural network and an XGBoost gradient-boosted tree. Both models are trained
+              independently on the same data and their predictions are combined in a weighted
+              ensemble (70% LSTM + 30% XGBoost) to produce the final forecast.
             </p>
             <p>
-              The key idea behind an LSTM is that it maintains a form of memory across time steps.
-              Unlike a standard neural network, which treats each input independently, an LSTM can
-              carry information forward from earlier time steps and selectively forget information
-              that is no longer relevant. This makes it well-suited to financial time-series data,
-              where the price today is not independent of what happened over the past weeks.
+              <strong>LSTM.</strong> LSTMs are a type of recurrent neural network designed for
+              sequential data where the order of observations matters. The LSTM maintains a form of
+              memory across time steps — it can carry information forward and selectively forget
+              what is no longer relevant. This makes it well-suited to financial time-series data.
+              Our architecture uses two LSTM layers (64 units, then 32), each followed by Dropout
+              (0.2) to reduce overfitting, and a final Dense layer that outputs a single price value.
+              Training uses the Adam optimiser with MSE loss and early stopping on validation loss.
             </p>
             <p>
-              Our architecture consists of two LSTM layers, each followed by a Dropout layer to
-              reduce overfitting, and a final Dense output layer that produces a single predicted
-              price value. The first LSTM layer has 64 units and the second has 32, creating a
-              progressively compressed representation of the input sequence.
+              <strong>XGBoost.</strong> XGBoost is a gradient-boosted decision tree algorithm.
+              It does not process sequences directly, so the 30-day lookback window is flattened
+              into a single vector of features before being passed to XGBoost. It excels at
+              capturing non-linear feature interactions that the LSTM may not weight as strongly,
+              making it a complementary model in the ensemble.
             </p>
             <p>
-              The model is trained using the Adam optimiser with mean squared error as the loss
-              function. Early stopping is used to halt training when the validation loss stops
-              improving, which avoids unnecessary computation and helps prevent overfitting.
+              The ensemble weighting (70/30) was chosen because the LSTM's sequential awareness
+              is the primary source of predictive signal, while XGBoost acts as a stabilising
+              corrective component. Final metrics (RMSE, R², Confidence) reported on the
+              prediction page are the ensemble-weighted averages of both models.
             </p>
           </div>
-          <!-- Architecture diagram -->
-          <div class="pw-arch" aria-label="LSTM architecture layers">
+          <!-- LSTM Architecture diagram -->
+          <div class="pw-arch" aria-label="LSTM architecture layers" style="margin-bottom:12px;">
             <div class="pw-arch-layer">
               <div class="pw-arch-icon" style="color:var(--accent)">
                 <i class="fa-solid fa-table-cells"></i>
               </div>
               <div class="pw-arch-name">Input</div>
-              <div class="pw-arch-tech">30 days &times; 13 features</div>
+              <div class="pw-arch-tech">30 days &times; N features</div>
               <div class="pw-arch-desc">Rolling 30-day window of scaled feature values</div>
             </div>
             <div class="pw-arch-connector" aria-hidden="true">
@@ -590,8 +646,41 @@ $current_year     = date('Y');
                 <i class="fa-solid fa-bullseye"></i>
               </div>
               <div class="pw-arch-name">Dense (1)</div>
-              <div class="pw-arch-tech">Output layer</div>
-              <div class="pw-arch-desc">Single value: predicted next-day closing price (USD)</div>
+              <div class="pw-arch-tech">LSTM output</div>
+              <div class="pw-arch-desc">Single value: LSTM predicted close price (USD)</div>
+            </div>
+          </div>
+          <!-- Ensemble diagram -->
+          <div class="pw-arch" aria-label="Ensemble architecture">
+            <div class="pw-arch-layer">
+              <div class="pw-arch-icon" style="color:var(--btc)">
+                <i class="fa-solid fa-memory"></i>
+              </div>
+              <div class="pw-arch-name">LSTM prediction</div>
+              <div class="pw-arch-tech">Weight: 70%</div>
+              <div class="pw-arch-desc">Sequence-aware deep learning forecast</div>
+            </div>
+            <div class="pw-arch-connector" aria-hidden="true">
+              <i class="fa-solid fa-plus"></i>
+            </div>
+            <div class="pw-arch-layer">
+              <div class="pw-arch-icon" style="color:var(--warning)">
+                <i class="fa-solid fa-tree"></i>
+              </div>
+              <div class="pw-arch-name">XGBoost prediction</div>
+              <div class="pw-arch-tech">Weight: 30%</div>
+              <div class="pw-arch-desc">Gradient-boosted tree on flattened window</div>
+            </div>
+            <div class="pw-arch-connector" aria-hidden="true">
+              <i class="fa-solid fa-equals"></i>
+            </div>
+            <div class="pw-arch-layer">
+              <div class="pw-arch-icon" style="color:var(--success)">
+                <i class="fa-solid fa-bullseye"></i>
+              </div>
+              <div class="pw-arch-name">Ensemble output</div>
+              <div class="pw-arch-tech">Final prediction (USD)</div>
+              <div class="pw-arch-desc">0.7 &times; LSTM + 0.3 &times; XGBoost</div>
             </div>
           </div>
         </section>
@@ -609,25 +698,24 @@ $current_year     = date('Y');
           </div>
           <div class="pw-body">
             <p>
-              The model does not receive the entire dataset as a single input. Instead, it is given
-              a rolling window of the last 30 days of feature data and asked to predict the closing
-              price for day 31, the next day.
-            </p>
-            <p>
-              This approach means the model learns to answer one consistent question: given the last
-              30 days of market behaviour, what is the most likely closing price tomorrow?
+              Neither model receives the entire dataset as a single input. Both are given a rolling
+              window of the last 30 days of feature data and asked to predict the closing price for
+              day 31 — the next day. This approach means both models learn to answer one consistent
+              question: given the last 30 days of market behaviour, what is the most likely closing
+              price tomorrow?
             </p>
             <p>
               When the system runs a live prediction, it takes the most recent 30 rows from the
-              database (which are all fully closed candles), scales them using the same scaler fitted
-              during training, and passes them through the trained LSTM model. The output is a scaled
-              prediction value, which is then inverse-transformed back to the original price scale
-              in USD.
+              database (all fully closed candles), scales them using the same scaler fitted during
+              training, and passes the sequence to the LSTM. For XGBoost, the same scaled window
+              is flattened into a single 1D feature vector before prediction. Both outputs are
+              inverse-transformed back to USD and then combined: <strong>0.7 &times; LSTM
+              + 0.3 &times; XGBoost</strong>.
             </p>
             <p>
-              Because today's candle is always excluded, the "most recent" data
-              point is always yesterday's confirmed closing price. The prediction produced is
-              therefore for today's closing price, based on the 30 closed days ending yesterday.
+              Because today's candle is always excluded, the "most recent" data point is always
+              yesterday's confirmed closing price. The prediction produced is therefore for
+              tomorrow's closing price, based on the 30 closed days ending yesterday.
             </p>
           </div>
         </section>
@@ -645,7 +733,8 @@ $current_year     = date('Y');
           </div>
           <div class="pw-body">
             <p>
-              The system is split into three layers that communicate with each other.
+              The system is organised into four layers. Two independent updater scripts feed the
+              database; the prediction model reads from it; PHP bridges the model to the browser.
             </p>
           </div>
           <div class="pw-arch" aria-label="System architecture layers">
@@ -656,8 +745,8 @@ $current_year     = date('Y');
               <div class="pw-arch-name">MySQL</div>
               <div class="pw-arch-tech">Data layer</div>
               <div class="pw-arch-desc">
-                Stores all historical daily closing prices.
-                Updated by <code>update_market_data.py</code>.
+                Stores BTC, ETH & Gold prices (<code>update_market_data.py</code>)
+                and ForexFactory USD events (<code>update_forexfactory_data.py</code>).
               </div>
             </div>
             <div class="pw-arch-connector" aria-hidden="true">
@@ -670,8 +759,8 @@ $current_year     = date('Y');
               <div class="pw-arch-name">Python</div>
               <div class="pw-arch-tech">ML backend</div>
               <div class="pw-arch-desc">
-                Reads DB, builds features, trains LSTM, outputs
-                predictions as a JSON string to stdout.
+                Reads DB, builds features, trains LSTM + XGBoost ensemble,
+                outputs predictions as a JSON string to stdout.
               </div>
             </div>
             <div class="pw-arch-connector" aria-hidden="true">
@@ -684,8 +773,8 @@ $current_year     = date('Y');
               <div class="pw-arch-name">PHP</div>
               <div class="pw-arch-tech">API bridge</div>
               <div class="pw-arch-desc">
-                Launches Python via <code>proc_open</code>, captures JSON output
-                and forwards it to the browser.
+                Launches Python via <code>exec()</code>, captures JSON output,
+                injects tomorrow's events, and forwards the payload to the browser.
               </div>
             </div>
             <div class="pw-arch-connector" aria-hidden="true">
@@ -705,8 +794,10 @@ $current_year     = date('Y');
           </div>
           <div class="pw-body" style="margin-top:20px;">
             <p>
-              This design means the frontend and backend are cleanly separated. PHP does not perform
-              any calculations; it only acts as a bridge between the user and Python.
+              This design keeps concerns cleanly separated. PHP performs no ML calculations; it only
+              orchestrates Python and relays results. The two updater scripts run on independent
+              schedules (via Windows Task Scheduler) so the database is always fresh before a
+              prediction is requested.
             </p>
           </div>
         </section>
@@ -766,6 +857,17 @@ $current_year     = date('Y');
                 full dataset including the test set. Chronological splitting is essential.
               </div>
             </div>
+            <div class="pw-card">
+              <div class="pw-card-icon" style="color:var(--text-muted)">
+                <i class="fa-solid fa-oil-can"></i>
+              </div>
+              <div class="pw-card-title">No Free API for Oil & DXY</div>
+              <div class="pw-card-desc">
+                Crude oil prices and the US Dollar Index (DXY) were identified as useful
+                macro signals, but no free API provides daily data at the same granularity
+                as Binance. Both remain viable additions if a suitable data source is found.
+              </div>
+            </div>
           </div>
         </section>
 
@@ -781,40 +883,54 @@ $current_year     = date('Y');
             </div>
           </div>
           <div class="pw-body">
-           
+            <p>
+              Several improvements originally planned as future work have since been implemented.
+              The following features are now active in the current version of the system.
+            </p>
           </div>
           <div class="pw-cards">
             <div class="pw-card">
               <div class="pw-card-icon" style="color:var(--warning)">
                 <i class="fa-solid fa-coins"></i>
               </div>
-              <div class="pw-card-title">Gold &amp; Oil Prices</div>
+              <div class="pw-card-title">Gold Market Data <span style="font-size:0.72rem;color:var(--success);font-weight:700;">&check; Added</span></div>
               <div class="pw-card-desc">
-                Both assets reflect global investor confidence. Gold rises when markets are
-                cautious; oil tracks economic activity worldwide.
-              </div>
-            </div>
-            <div class="pw-card">
-              <div class="pw-card-icon" style="color:var(--eth)">
-                <i class="fa-solid fa-dollar-sign"></i>
-              </div>
-              <div class="pw-card-title">US Dollar Index (DXY)</div>
-              <div class="pw-card-desc">
-                Measures the strength of the US dollar. Since crypto is priced in USD,
-                a stronger or weaker dollar often has a direct impact on prices.
+                Gold daily close (PAXGUSDT / XAUTUSDT via Binance) is now an optional feature.
+                It adds a cross-asset correlation signal reflecting global risk sentiment.
               </div>
             </div>
             <div class="pw-card">
               <div class="pw-card-icon" style="color:var(--accent)">
                 <i class="fa-solid fa-newspaper"></i>
               </div>
-              <div class="pw-card-title">News &amp; Sentiment</div>
+              <div class="pw-card-title">News & Economic Events <span style="font-size:0.72rem;color:var(--success);font-weight:700;">&check; Added</span></div>
               <div class="pw-card-desc">
-                Financial headlines can move markets quickly. A sentiment score from
-                news data could help the model detect shifts in market mood.
+                ForexFactory USD economic calendar events (CPI, NFP, FOMC, rate decisions)
+                are fetched weekly and aggregated into daily impact features for the model.
               </div>
             </div>
-
+            <div class="pw-card">
+              <div class="pw-card-icon" style="color:var(--btc)">
+                <i class="fa-solid fa-tree"></i>
+              </div>
+              <div class="pw-card-title">XGBoost Ensemble <span style="font-size:0.72rem;color:var(--success);font-weight:700;">&check; Added</span></div>
+              <div class="pw-card-desc">
+                A gradient-boosted tree (XGBoost) model now trains alongside the LSTM.
+                The final prediction is a weighted ensemble: 70% LSTM + 30% XGBoost,
+                improving robustness over a single model.
+              </div>
+            </div>
+            <div class="pw-card">
+              <div class="pw-card-icon" style="color:var(--eth)">
+                <i class="fa-solid fa-flask"></i>
+              </div>
+              <div class="pw-card-title">Oil & DXY <span style="font-size:0.72rem;color:var(--text-muted);font-weight:700;">Future</span></div>
+              <div class="pw-card-desc">
+                Crude oil prices and the US Dollar Index (DXY) remain candidates for future
+                feature additions. No free, reliable API currently matches the daily granularity
+                of the Binance data already in use.
+              </div>
+            </div>
           </div>
         </section>
 
@@ -845,7 +961,7 @@ $current_year     = date('Y');
           on historical BTC and ETH market data.
         </p>
         <div class="footer-socials" aria-label="Social links">
-          <a href="#" class="social-btn" aria-label="GitHub">
+          <a href="https://github.com/AlkisEll/CSE-473-Project" class="social-btn" aria-label="GitHub" target="_blank" rel="noopener noreferrer">
             <i class="fa-brands fa-github"></i>
           </a>
         </div>
@@ -886,6 +1002,9 @@ $current_year     = date('Y');
       <span class="footer-badge">
         <i class="fa-solid fa-flask"></i> Research Project
       </span>
+    </div>
+    <div class="footer-researchers">
+      <i class="fa-solid fa-users"></i> Researchers: Alkiviades Ellinides & Antreas Christodoulou
     </div>
 
   </div><!-- /.container -->

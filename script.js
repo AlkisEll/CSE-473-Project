@@ -6,14 +6,282 @@
 'use strict';
 
 /* -- Constants --------------------------------------------------------------- */
-const API_ENDPOINT = 'api/predict_api.php';
-const API_CACHED   = 'api/predict_api.php?cached=1';
-const STORAGE_KEY  = 'cryptopredict_theme';
+const API_ENDPOINT  = 'api/predict_api.php';
+const API_CACHED    = 'api/predict_api.php?cached=1';
+const STORAGE_KEY   = 'cryptopredict_theme';
+const PRED_SAVE_KEY = 'cp_last_prediction';
+const PRED_TIME_KEY = 'cp_last_prediction_time';
+const MODE_KEY      = 'cp_selected_mode';
+const GOLD_KEY      = 'cp_use_gold';
+const NEWS_KEY      = 'cp_use_news';
 
 /* -- DOM-ready helper -------------------------------------------------------- */
 function ready(fn) {
   if (document.readyState !== 'loading') { fn(); }
   else { document.addEventListener('DOMContentLoaded', fn); }
+}
+
+/* =============================================================================
+   RENDER PREDICTION RESULT
+   Shared render path used by both fresh API results and localStorage restore.
+   ============================================================================= */
+function renderPredictionResult(data) {
+  const mode    = data.mode || 'both';
+  const showBtc = (mode === 'btc' || mode === 'both');
+  const showEth = (mode === 'eth' || mode === 'eth_from_btc' || mode === 'both');
+
+  const btc = data.btc_prediction || {};
+  const eth = data.eth_prediction || {};
+
+  const statusPill = document.getElementById('modelStatusPill');
+
+  /* -- BTC Summary Card ----------------------------------------------------- */
+  setElementText('btcLastClose',     formatUSD(btc.last_known_btc_close));
+  setElementText('btcPredicted',     formatUSD(btc.predicted_next_day_btc_close));
+  setElementText('btcUpdated',       btc.last_updated || data.last_updated || '---');
+  setElementText('btcSummaryStatus', btc.status === 'ok' ? 'Complete' : (btc.status || 'Error'));
+
+  /* -- ETH Summary Card ----------------------------------------------------- */
+  setElementText('ethLastClose',     formatUSD(eth.last_known_eth_close));
+  setElementText('ethPredicted',     formatUSD(eth.predicted_next_day_eth_close));
+  setElementText('ethUpdated',       eth.last_updated || data.last_updated || '---');
+  setElementText('ethSummaryStatus', eth.status === 'ok' ? 'Complete' : (eth.status || 'Error'));
+
+  /* -- Status pill ---------------------------------------------------------- */
+  if (statusPill) {
+    statusPill.className = 'status-pill status-success';
+    statusPill.innerHTML = '<span class="status-dot"></span> Complete';
+  }
+
+  /* -- BTC Result Panel ----------------------------------------------------- */
+  const btcArea = document.getElementById('btcResultArea');
+  if (btcArea && data.btc_prediction) btcArea.innerHTML = buildCoinResultHTML('btc', btc, data.tomorrow_events);
+
+  /* -- ETH Result Panel ----------------------------------------------------- */
+  const ethArea = document.getElementById('ethResultArea');
+  if (ethArea && data.eth_prediction) ethArea.innerHTML = buildCoinResultHTML('eth', eth, data.tomorrow_events);
+
+  /* -- BTC Metrics ---------------------------------------------------------- */
+  setElementText('btcConfidence', btc.confidence != null ? btc.confidence.toFixed(2) + '%' : '---');
+  setElementText('btcRmse',  btc.rmse != null ? '$' + Number(btc.rmse).toLocaleString() : '---');
+  setElementText('btcR2',    btc.r2   != null ? String(btc.r2) : '---');
+
+  /* -- ETH Metrics ---------------------------------------------------------- */
+  setElementText('ethConfidence', eth.confidence != null ? eth.confidence.toFixed(2) + '%' : '---');
+  setElementText('ethRmse',  eth.rmse != null ? '$' + Number(eth.rmse).toLocaleString() : '---');
+  setElementText('ethR2',    eth.r2   != null ? String(eth.r2) : '---');
+
+  /* -- Charts --------------------------------------------------------------- */
+  if (typeof Chart !== 'undefined') {
+    if (data.btc_prediction) drawCoinChart('btcChart', 'btc', btc, data.last_updated);
+    if (data.eth_prediction) drawCoinChart('ethChart', 'eth', eth, data.last_updated);
+  }
+
+  /* -- Handle missing or excluded predictions ------------------------------- */
+  if (!data.btc_prediction) {
+    const btcArea2 = document.getElementById('btcResultArea');
+    if (showBtc) {
+      if (btcArea2) btcArea2.innerHTML = buildMissingPredictionHTML('btc', mode);
+      setElementText('btcSummaryStatus', 'Error');
+    } else {
+      if (btcArea2) btcArea2.innerHTML = buildNotRunHTML('btc');
+      setElementText('btcSummaryStatus', 'Not run');
+    }
+    setElementText('btcLastClose',  '---');
+    setElementText('btcPredicted',  '---');
+    setElementText('btcUpdated',    '---');
+    setElementText('btcConfidence', '---');
+    setElementText('btcRmse',       '---');
+    setElementText('btcR2',         '---');
+  }
+  if (!data.eth_prediction) {
+    const ethArea2 = document.getElementById('ethResultArea');
+    if (showEth) {
+      if (ethArea2) ethArea2.innerHTML = buildMissingPredictionHTML('eth', mode);
+      setElementText('ethSummaryStatus', 'Error');
+    } else {
+      if (ethArea2) ethArea2.innerHTML = buildNotRunHTML('eth');
+      setElementText('ethSummaryStatus', 'Not run');
+    }
+    setElementText('ethLastClose',  '---');
+    setElementText('ethPredicted',  '---');
+    setElementText('ethUpdated',    '---');
+    setElementText('ethConfidence', '---');
+    setElementText('ethRmse',       '---');
+    setElementText('ethR2',         '---');
+  }
+}
+
+/* =============================================================================
+   SAVE / RESTORE / CLEAR PREDICTION  (localStorage)
+   ============================================================================= */
+function savePrediction(data) {
+  try {
+    localStorage.setItem(PRED_SAVE_KEY, JSON.stringify(data));
+    localStorage.setItem(PRED_TIME_KEY, new Date().toISOString());
+  } catch (_) {}
+}
+
+function loadSavedPrediction() {
+  try {
+    const raw  = localStorage.getItem(PRED_SAVE_KEY);
+    const time = localStorage.getItem(PRED_TIME_KEY);
+    if (!raw) return;
+    const data = JSON.parse(raw);
+    if (!data || typeof data !== 'object') return;
+
+    renderPredictionResult(data);
+    showSavedBanner(time);
+  } catch (_) {}
+}
+
+function clearPrediction() {
+  localStorage.removeItem(PRED_SAVE_KEY);
+  localStorage.removeItem(PRED_TIME_KEY);
+
+  /* Reset result areas to placeholder state */
+  const btcArea = document.getElementById('btcResultArea');
+  const ethArea = document.getElementById('ethResultArea');
+  if (btcArea) btcArea.innerHTML = ''
+    + '<div class="result-placeholder-icon" aria-hidden="true">&#8383;</div>'
+    + '<div class="result-placeholder-title">Bitcoin prediction will appear here</div>'
+    + '<div class="result-placeholder-sub">Click <strong>Run Predictions</strong> to start the BTC LSTM + XGBoost Ensemble pipeline.</div>';
+  if (ethArea) ethArea.innerHTML = ''
+    + '<div class="result-placeholder-icon" aria-hidden="true">&#926;</div>'
+    + '<div class="result-placeholder-title">Ethereum prediction will appear here</div>'
+    + '<div class="result-placeholder-sub">Click <strong>Run Predictions</strong> to start the ETH LSTM + XGBoost Ensemble pipeline.</div>';
+
+  /* Reset all metric / summary elements */
+  ['btcLastClose','btcPredicted','btcUpdated','btcConfidence','btcRmse','btcR2',
+   'ethLastClose','ethPredicted','ethUpdated','ethConfidence','ethRmse','ethR2'].forEach(function (id) {
+    setElementText(id, '\u2014');
+  });
+  ['btcSummaryStatus','ethSummaryStatus'].forEach(function (id) {
+    setElementText(id, 'Awaiting Run');
+  });
+
+  /* Destroy any rendered charts */
+  ['btcChart','ethChart'].forEach(function (id) {
+    const canvas = document.getElementById(id);
+    if (canvas && canvas._chartInstance) {
+      canvas._chartInstance.destroy();
+      canvas._chartInstance = null;
+    }
+    const placeholder = document.getElementById(id + 'Placeholder');
+    if (placeholder) placeholder.style.display = '';
+  });
+
+  /* Reset status pill */
+  const statusPill = document.getElementById('modelStatusPill');
+  if (statusPill) {
+    statusPill.className = 'status-pill status-pending';
+    statusPill.innerHTML = '<span class="status-dot"></span> Not run';
+  }
+
+  hideSavedBanner();
+}
+
+function showSavedBanner(isoTime) {
+  const banner = document.getElementById('savedPredBanner');
+  const timeEl = document.getElementById('savedPredTime');
+  if (!banner) return;
+  if (timeEl && isoTime) {
+    try {
+      timeEl.textContent = new Date(isoTime).toLocaleString(undefined, {
+        day: 'numeric', month: 'short', year: 'numeric',
+        hour: '2-digit', minute: '2-digit',
+      });
+    } catch (_) {
+      timeEl.textContent = isoTime;
+    }
+  }
+  banner.style.display = '';
+}
+
+function hideSavedBanner() {
+  const banner = document.getElementById('savedPredBanner');
+  if (banner) banner.style.display = 'none';
+}
+
+/* =============================================================================
+   FACTOR SUMMARY  — global so restoreChoices / resetOptions can call it
+   ============================================================================= */
+function updateFactorSummary() {
+  var gold = document.getElementById('factorGold');
+  var news = document.getElementById('factorNews');
+  var parts = ['Crypto'];
+  if (gold && gold.checked) parts.push('Gold');
+  if (news && news.checked) parts.push('News');
+  var el = document.getElementById('factorSummaryText');
+  if (el) el.textContent = parts.length === 1
+    ? 'Selected inputs: Crypto only'
+    : 'Selected inputs: ' + parts.join(' + ');
+  ['Gold', 'News'].forEach(function (name) {
+    var label = document.getElementById('factor' + name + 'Label');
+    var cb    = document.getElementById('factor' + name);
+    if (label && cb) label.classList.toggle('factor-item--active', cb.checked);
+  });
+}
+
+/* =============================================================================
+   MODE NOTES  — global so restoreChoices / resetOptions can update the note
+   ============================================================================= */
+var CP_MODE_NOTES = {
+  'both':         'Both BTC and ETH predictions generated simultaneously using 13 shared time-series features over a 30-day lookback window. First run may take 30\u201390 seconds.',
+  'btc':          'Bitcoin LSTM trained on 13 shared time-series features over a 30-day lookback. Skips ETH pipeline \u2014 faster run.',
+  'eth':          'Ethereum LSTM trained on 13 shared time-series features over a 30-day lookback. Skips BTC pipeline \u2014 faster run.',
+  'eth_from_btc': 'ETH predicted using 6 BTC-only features over a 30-day lookback (no ETH price data). Tests how well BTC movements alone predict Ethereum next-day price.',
+};
+
+function updateModeNote(mode) {
+  var el = document.getElementById('modeNoteText');
+  if (el) el.textContent = CP_MODE_NOTES[mode] || CP_MODE_NOTES['both'];
+}
+
+/* =============================================================================
+   CHOICE PERSISTENCE  — mode + factor checkboxes
+   ============================================================================= */
+function saveChoices() {
+  try {
+    var modeEl = document.querySelector('input[name="predMode"]:checked');
+    if (modeEl) localStorage.setItem(MODE_KEY, modeEl.value);
+    var gold = document.getElementById('factorGold');
+    var news = document.getElementById('factorNews');
+    if (gold) localStorage.setItem(GOLD_KEY, gold.checked ? '1' : '0');
+    if (news) localStorage.setItem(NEWS_KEY, news.checked ? '1' : '0');
+  } catch (_) {}
+}
+
+function restoreChoices() {
+  /* -- Mode radio ----------------------------------------------------------- */
+  var mode  = localStorage.getItem(MODE_KEY) || 'both';
+  var radio = document.querySelector('input[name="predMode"][value="' + mode + '"]');
+  if (radio) radio.checked = true;
+  updateModeNote(mode);
+  updatePanelVisibility(mode);
+  /* -- Factor checkboxes ---------------------------------------------------- */
+  var gold = document.getElementById('factorGold');
+  var news = document.getElementById('factorNews');
+  if (gold) gold.checked = (localStorage.getItem(GOLD_KEY) === '1');
+  if (news) news.checked = (localStorage.getItem(NEWS_KEY) === '1');
+  updateFactorSummary();
+}
+
+function resetOptions() {
+  localStorage.removeItem(MODE_KEY);
+  localStorage.removeItem(GOLD_KEY);
+  localStorage.removeItem(NEWS_KEY);
+  /* Reset mode to default */
+  var defaultRadio = document.querySelector('input[name="predMode"][value="both"]');
+  if (defaultRadio) defaultRadio.checked = true;
+  updateModeNote('both');
+  updatePanelVisibility('both');
+  /* Reset factor checkboxes */
+  var gold = document.getElementById('factorGold');
+  var news = document.getElementById('factorNews');
+  if (gold) gold.checked = false;
+  if (news) news.checked = false;
+  updateFactorSummary();
 }
 
 /* =============================================================================
@@ -23,13 +291,26 @@ function ready(fn) {
 async function runPrediction({ useCached = false } = {}) {
   const modeEl  = document.querySelector('input[name="predMode"]:checked');
   const mode    = modeEl ? modeEl.value : 'both';
-  const showBtc = (mode === 'btc' || mode === 'both');
-  const showEth = (mode === 'eth' || mode === 'eth_from_btc' || mode === 'both');
   updatePanelVisibility(mode);
+
+  // ── Market Factors ────────────────────────────────────────────────────────
+  // Read optional factor checkboxes and append flags to the API request.
+  // The backend receives use_gold / use_news as 0 or 1.
+  const useGold = document.getElementById('factorGold') && document.getElementById('factorGold').checked ? 1 : 0;
+  const useNews = document.getElementById('factorNews') && document.getElementById('factorNews').checked  ? 1 : 0;
+
+  /* Persist the current mode + factor choices before every run */
+  saveChoices();
+
   const _base = useCached ? API_CACHED : API_ENDPOINT;
-  const url   = _base + (_base.includes('?') ? '&' : '?') + 'mode=' + encodeURIComponent(mode);
+  const url   = _base
+    + (_base.includes('?') ? '&' : '?')
+    + 'mode='     + encodeURIComponent(mode)
+    + '&use_gold=' + useGold
+    + '&use_news=' + useNews;
 
   console.log('[CryptoPredictX] selectedMode:', mode);
+  console.log('[CryptoPredictX] selectedFactors:', { useGold, useNews });
   console.log('[CryptoPredictX] requestURL:', url);
   const statusPill = document.getElementById('modelStatusPill');
   const runBtn     = document.getElementById('runBtn');
@@ -50,7 +331,18 @@ async function runPrediction({ useCached = false } = {}) {
       throw new Error('HTTP ' + response.status + ': ' + response.statusText);
     }
 
-    const data = await response.json();
+    let data;
+    try {
+      data = await response.json();
+    } catch (jsonErr) {
+      // Empty or truncated response — model may still have run on the server.
+      // Offer the user a chance to load the cached result.
+      const retryMsg = 'The server returned an empty response (the model may still have run). '
+        + 'Try clicking \u201cRun Predictions\u201d again, or use the cached result below.';
+      const retryErr = new Error(retryMsg);
+      retryErr.isEmptyResponse = true;
+      throw retryErr;
+    }
     console.log('[CryptoPredictX] rawAPIResponse:', data);
 
     if (data.success === false) {
@@ -59,88 +351,14 @@ async function runPrediction({ useCached = false } = {}) {
       throw err;
     }
 
-    const btc = data.btc_prediction || {};
-    const eth = data.eth_prediction || {};
+    /* Save to localStorage before rendering */
+    savePrediction(data);
 
-    /* -- BTC Summary Card --------------------------------------------------- */
-    setElementText('btcLastClose',     formatUSD(btc.last_known_btc_close));
-    setElementText('btcPredicted',     formatUSD(btc.predicted_next_day_btc_close));
-    setElementText('btcUpdated',       btc.last_updated || data.last_updated || '---');
-    setElementText('btcSummaryStatus', btc.status === 'ok' ? 'Complete' : (btc.status || 'Error'));
+    /* Render all panels */
+    renderPredictionResult(data);
 
-    /* -- ETH Summary Card --------------------------------------------------- */
-    setElementText('ethLastClose',     formatUSD(eth.last_known_eth_close));
-    setElementText('ethPredicted',     formatUSD(eth.predicted_next_day_eth_close));
-    setElementText('ethUpdated',       eth.last_updated || data.last_updated || '---');
-    setElementText('ethSummaryStatus', eth.status === 'ok' ? 'Complete' : (eth.status || 'Error'));
-
-    /* -- Status pill -------------------------------------------------------- */
-    if (statusPill) {
-      statusPill.className = 'status-pill status-success';
-      statusPill.innerHTML = '<span class="status-dot"></span> Complete';
-    }
-
-    /* -- BTC Result Panel --------------------------------------------------- */
-    const btcArea = document.getElementById('btcResultArea');
-    if (btcArea && data.btc_prediction) btcArea.innerHTML = buildCoinResultHTML('btc', btc);
-
-    /* -- ETH Result Panel --------------------------------------------------- */
-    const ethArea = document.getElementById('ethResultArea');
-    if (ethArea && data.eth_prediction) ethArea.innerHTML = buildCoinResultHTML('eth', eth);
-
-    /* -- BTC Metrics -------------------------------------------------------- */
-    setElementText('btcConfidence', btc.confidence != null ? btc.confidence.toFixed(2) + '%' : '---');
-    setElementText('btcRmse',  btc.rmse != null ? '$' + Number(btc.rmse).toLocaleString() : '---');
-    setElementText('btcR2',    btc.r2   != null ? String(btc.r2) : '---');
-
-    /* -- ETH Metrics -------------------------------------------------------- */
-    setElementText('ethConfidence', eth.confidence != null ? eth.confidence.toFixed(2) + '%' : '---');
-    setElementText('ethRmse',  eth.rmse != null ? '$' + Number(eth.rmse).toLocaleString() : '---');
-    setElementText('ethR2',    eth.r2   != null ? String(eth.r2) : '---');
-
-    /* -- Charts ------------------------------------------------------------- */
-    if (typeof Chart !== 'undefined') {
-      if (data.btc_prediction) drawCoinChart('btcChart', 'btc', btc, data.last_updated);
-      if (data.eth_prediction) drawCoinChart('ethChart', 'eth', eth, data.last_updated);
-    }
-
-    /* -- Handle missing or excluded predictions -------------------------------- */
-    if (!data.btc_prediction) {
-      const btcArea2 = document.getElementById('btcResultArea');
-      if (showBtc) {
-        /* BTC was expected for this mode but the API returned no data — show error */
-        if (btcArea2) btcArea2.innerHTML = buildMissingPredictionHTML('btc', mode);
-        setElementText('btcSummaryStatus', 'Error');
-      } else {
-        /* BTC intentionally excluded from the selected mode */
-        if (btcArea2) btcArea2.innerHTML = buildNotRunHTML('btc');
-        setElementText('btcSummaryStatus', 'Not run');
-      }
-      setElementText('btcLastClose',  '---');
-      setElementText('btcPredicted',  '---');
-      setElementText('btcUpdated',    '---');
-      setElementText('btcConfidence', '---');
-      setElementText('btcRmse',       '---');
-      setElementText('btcR2',         '---');
-    }
-    if (!data.eth_prediction) {
-      const ethArea2 = document.getElementById('ethResultArea');
-      if (showEth) {
-        /* ETH was expected for this mode but the API returned no data — show error */
-        if (ethArea2) ethArea2.innerHTML = buildMissingPredictionHTML('eth', mode);
-        setElementText('ethSummaryStatus', 'Error');
-      } else {
-        /* ETH intentionally excluded from the selected mode */
-        if (ethArea2) ethArea2.innerHTML = buildNotRunHTML('eth');
-        setElementText('ethSummaryStatus', 'Not run');
-      }
-      setElementText('ethLastClose',  '---');
-      setElementText('ethPredicted',  '---');
-      setElementText('ethUpdated',    '---');
-      setElementText('ethConfidence', '---');
-      setElementText('ethRmse',       '---');
-      setElementText('ethR2',         '---');
-    }
+    /* Hide saved banner — this is a fresh result */
+    hideSavedBanner();
 
   } catch (err) {
     console.error('[CryptoPredict] Prediction error:', err);
@@ -159,6 +377,10 @@ async function runPrediction({ useCached = false } = {}) {
       + '<span class="result-error-title">Prediction failed</span>'
       + '</div>'
       + '<p class="result-error-message">' + escapeHtml(err.message) + '</p>'
+      + (err.isEmptyResponse
+          ? '<button type="button" class="btn-load-cached" onclick="runPrediction({useCached:true})">'
+            + '<i class="fa-solid fa-clock-rotate-left"></i> Load Cached Result</button>'
+          : '')
       + (debugRows ? '<div class="result-error-debug">' + debugRows + '</div>' : '')
       + '</div>';
 
@@ -183,7 +405,7 @@ async function runPrediction({ useCached = false } = {}) {
    RESULT HTML BUILDER
    Builds the inner HTML for a single coin result panel.
    ============================================================================= */
-function buildCoinResultHTML(coin, pred) {
+function buildCoinResultHTML(coin, pred, tomorrowEvents) {
   const isBtc   = (coin === 'btc');
   const sym     = isBtc ? '\u20bf' : '\u039e';  // ₿ or Ξ
   const label   = isBtc ? 'BTC' : 'ETH';
@@ -201,10 +423,15 @@ function buildCoinResultHTML(coin, pred) {
   const r2cls = r2 == null ? '' : r2 >= 0.80 ? 'r2-good' : r2 >= 0 ? 'r2-ok' : 'r2-poor';
   const rmseStr = pred.rmse != null ? 'RMSE&nbsp;$' + Number(pred.rmse).toLocaleString() : '---';
 
+  const method    = pred.method || 'LSTM + XGBoost Ensemble';
+  const tmrwBlock = tomorrowEvents
+    ? '<div class="tmrw-inline-wrap">' + buildTomorrowEventsHTML(tomorrowEvents) + '</div>'
+    : '';
+
   return '<div class="result-eth-panel ' + coin + '">'
     + '<div class="result-coin-label">'
     + '<span class="coin-badge ' + coin + '">' + sym + ' ' + label + '</span>'
-    + '<span class="result-model-tag-inline">LSTM</span>'
+    + '<span class="result-model-tag-inline">LSTM + XGBoost</span>'
     + '</div>'
     + '<div class="pred-label">Predicted Next-Day Close</div>'
     + '<div class="pred-value">' + formatUSD(predVal) + '</div>'
@@ -212,7 +439,8 @@ function buildCoinResultHTML(coin, pred) {
     + '<i class="fa-solid fa-arrow-trend-' + dir + '"></i> '
     + (chgPct != null ? (chgPct >= 0 ? '+' : '') + chgPct.toFixed(2) + '% vs last close' : 'Change N/A')
     + '</div>'
-    + '<div class="result-model-tag">LSTM Deep Learning'
+    + tmrwBlock
+    + '<div class="result-model-tag">' + escapeHtml(method)
     + '&nbsp;&middot;&nbsp;R\u00b2&nbsp;<span class="' + r2cls + '">' + (r2 != null ? r2 : '---') + '</span>'
     + '&nbsp;&middot;&nbsp;' + rmseStr
     + '</div>'
@@ -220,6 +448,54 @@ function buildCoinResultHTML(coin, pred) {
     + '<span class="result-known-label">Last Known ' + label + ' Close</span>'
     + '<span class="result-known-val">' + formatUSD(lastVal) + '</span>'
     + '</div>'
+    + '</div>';
+}
+
+/* =============================================================================
+   TOMORROW USD EVENTS PANEL
+   Renders the "Tomorrow Market Events" block from the API tomorrow_events object.
+   Does NOT claim causation — only states that prediction includes event signals.
+   ============================================================================= */
+function buildTomorrowEventsHTML(ev) {
+  if (!ev) return '';
+
+  const dateLabel = ev.date
+    ? new Date(ev.date + 'T00:00:00Z').toLocaleDateString('en-GB', {
+        weekday: 'long', day: 'numeric', month: 'long', year: 'numeric',
+        timeZone: 'UTC',
+      })
+    : 'Tomorrow';
+
+  let inner = '';
+
+  if (ev.has_major_usd_event && Array.isArray(ev.events) && ev.events.length > 0) {
+    const rows = ev.events.map(function (e) {
+      return '<div class="tmrw-event-row">'
+        + '<span class="tmrw-event-time">' + escapeHtml(e.time || 'TBD') + '</span>'
+        + '<span class="tmrw-event-name">' + escapeHtml(e.event_name) + '</span>'
+        + '<span class="impact-badge impact-high">High</span>'
+        + '</div>';
+    }).join('');
+
+    inner = '<div class="tmrw-events-header">'
+      + '<i class="fa-solid fa-circle-exclamation" aria-hidden="true"></i>'
+      + ' Prediction includes tomorrow\u2019s USD event signals:'
+      + '</div>'
+      + '<div class="tmrw-event-list">' + rows + '</div>';
+  } else {
+    inner = '<div class="tmrw-events-empty">'
+      + '<i class="fa-regular fa-calendar-check" aria-hidden="true"></i>'
+      + ' ' + escapeHtml(ev.message || 'No major USD event affects the market tomorrow.')
+      + '</div>';
+  }
+
+  return '<div class="tmrw-events-card">'
+    + '<div class="tmrw-events-title">'
+    + '<i class="fa-solid fa-calendar-week" aria-hidden="true"></i>'
+    + ' Tomorrow Market Events'
+    + '<span class="tmrw-date-label">' + escapeHtml(dateLabel) + '</span>'
+    + '</div>'
+    + inner
     + '</div>';
 }
 
@@ -579,8 +855,21 @@ ready(function () {
     setInterval(fetchHeroLivePrices, 4000);
   }
 
-  /* -- predict.php: initial panel visibility -------------------------------- */
-  updatePanelVisibility('both');
+  /* -- predict.php: restore choices + last prediction from localStorage ----- */
+  restoreChoices();
+  loadSavedPrediction();
+
+  /* -- predict.php: wire Clear Prediction button ---------------------------- */
+  const clearBtn = document.getElementById('clearPredBtn');
+  if (clearBtn) {
+    clearBtn.addEventListener('click', function () { clearPrediction(); });
+  }
+
+  /* -- predict.php: wire Reset Options button ------------------------------- */
+  const resetOptBtn = document.getElementById('resetOptionsBtn');
+  if (resetOptBtn) {
+    resetOptBtn.addEventListener('click', function () { resetOptions(); });
+  }
 
   /* -- predict.php: wire Run Predictions button ----------------------------- */
   const runBtn  = document.getElementById('runBtn');
@@ -591,18 +880,23 @@ ready(function () {
   }
 
   /* -- predict.php: mode note text ------------------------------------------ */
-  var modeNotes = {
-    'both':         'Both BTC and ETH predictions generated simultaneously using 13 shared time-series features over a 30-day lookback window. First run may take 30\u201390 seconds.',
-    'btc':          'Bitcoin LSTM trained on 13 shared time-series features over a 30-day lookback. Skips ETH pipeline \u2014 faster run.',
-    'eth':          'Ethereum LSTM trained on 13 shared time-series features over a 30-day lookback. Skips BTC pipeline \u2014 faster run.',
-    'eth_from_btc': 'ETH predicted using 6 BTC-only features over a 30-day lookback (no ETH price data). Tests how well BTC movements alone predict Ethereum next-day price.',
-  };
   document.querySelectorAll('input[name="predMode"]').forEach(function (radio) {
     radio.addEventListener('change', function () {
-      var noteEl = document.getElementById('modeNoteText');
-      if (noteEl) noteEl.textContent = modeNotes[this.value] || modeNotes['both'];
+      updateModeNote(this.value);
       updatePanelVisibility(this.value);
+      saveChoices();
     });
   });
+
+  // ── Market Factors: live selection summary ────────────────────────────────
+  // updateFactorSummary is defined globally; wire each factor checkbox
+  ['factorGold', 'factorNews'].forEach(function (id) {
+    var cb = document.getElementById(id);
+    if (cb) cb.addEventListener('change', function () { updateFactorSummary(); saveChoices(); });
+  });
+
+  // Initialise summary text on page load
+  updateFactorSummary();
+  // ── End Market Factors ───────────────────────────────────────────────────
 
 });

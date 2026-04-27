@@ -8619,6 +8619,22 @@ ALTER TABLE `ethereum_prices`
   ADD PRIMARY KEY (`id`),
   ADD UNIQUE KEY `date` (`date`);
 
+-- ============================================================
+-- GOLD integration — gold_prices table
+-- Stores daily closing prices for the active Binance gold symbol
+-- (XAUUSDT, PAXGUSDT, or XAUTUSDT — resolved dynamically at runtime)
+-- fetched from Binance.  Structure mirrors bitcoin_prices and
+-- ethereum_prices for consistency.
+-- ============================================================
+
+CREATE TABLE IF NOT EXISTS `gold_prices` (
+  `id`          INT(11)        NOT NULL AUTO_INCREMENT,
+  `date`        DATE           NOT NULL,
+  `close_price` DECIMAL(18,8)  NOT NULL,
+  PRIMARY KEY (`id`),
+  UNIQUE KEY `date` (`date`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci;
+
 --
 -- AUTO_INCREMENT for dumped tables
 --

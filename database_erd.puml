@@ -1,0 +1,72 @@
+@startuml CryptoPredictX_Database_ERD
+
+title CryptoPredictX Database ERD
+
+hide circle
+skinparam linetype ortho
+skinparam shadowing false
+skinparam entity {
+  BackgroundColor #FFFFFF
+  BorderColor #334155
+  FontColor #0F172A
+}
+
+entity "bitcoin_prices" as bitcoin_prices {
+  * id : INT(11) <<PK, AUTO_INCREMENT>>
+  --
+  * date : DATE <<UQ>>
+  * close_price : DECIMAL(18,2)
+}
+
+entity "ethereum_prices" as ethereum_prices {
+  * id : INT(11) <<PK, AUTO_INCREMENT>>
+  --
+  * date : DATE <<UQ>>
+  * close_price : DECIMAL(18,2)
+}
+
+entity "gold_prices" as gold_prices {
+  * id : INT(11) <<PK, AUTO_INCREMENT>>
+  --
+  * date : DATE <<UQ>>
+  * close_price : DECIMAL(18,8)
+}
+
+entity "forexfactory_events" as forexfactory_events {
+  * id : INT <<PK, AUTO_INCREMENT>>
+  --
+  * event_date : DATE
+  event_time : VARCHAR(20)
+  currency : VARCHAR(10)
+  impact : VARCHAR(20)
+  * event_name : VARCHAR(255)
+  actual_value : VARCHAR(50)
+  forecast_value : VARCHAR(50)
+  previous_value : VARCHAR(50)
+  source : VARCHAR(50) = ForexFactory
+  created_at : TIMESTAMP <<DEFAULT CURRENT_TIMESTAMP>>
+  --
+  uq_event : UNIQUE(event_date, event_time, currency, event_name)
+}
+
+' No foreign keys are declared in cryptopredict.sql.
+' The prediction pipeline joins these tables by date at application level.
+bitcoin_prices |o..o| ethereum_prices : "date = date\nmodel inner join"
+bitcoin_prices |o..o| gold_prices : "date = date\noptional model inner join"
+ethereum_prices |o..o| gold_prices : "date = date\noptional model inner join"
+
+bitcoin_prices |o..o{ forexfactory_events : "date = event_date\noptional news features"
+ethereum_prices |o..o{ forexfactory_events : "date = event_date\noptional news features"
+
+note right of forexfactory_events
+  Stored by python/update_forexfactory_data.py.
+  The table is referenced by calendar_news.php,
+  api/predict_api.php, and python/predict_model.py.
+end note
+
+note bottom of bitcoin_prices
+  Market price tables are maintained by
+  python/update_market_data.py.
+end note
+
+@enduml
